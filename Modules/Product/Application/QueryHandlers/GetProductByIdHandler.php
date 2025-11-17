@@ -1,30 +1,27 @@
 <?php
 
-namespace Modules\Product\Application\Handlers;
+namespace Modules\Product\Application\QueryHandlers;
 
-use Modules\Product\Application\Commands\UpdateStockCommand;
 use Modules\Product\Application\DTOs\ProductDTO;
+use Modules\Product\Application\Queries\GetProductByIdQuery;
 use Modules\Product\Domain\Repositories\ProductRepositoryInterface;
 use Modules\Product\Domain\ValueObjects\ProductId;
 
-class UpdateStockHandler
+class GetProductByIdHandler
 {
     public function __construct(
         private ProductRepositoryInterface $productRepository
     ) {
     }
 
-    public function handle(UpdateStockCommand $command): ProductDTO
+    public function handle(GetProductByIdQuery $query): ?ProductDTO
     {
-        $productId = ProductId::fromString($command->id);
+        $productId = ProductId::fromString($query->id);
         $product = $this->productRepository->findById($productId);
 
         if (!$product) {
-            throw new \DomainException("Product not found with ID: {$command->id}");
+            return null;
         }
-
-        $product->updateStock($command->stock);
-        $this->productRepository->save($product);
 
         return new ProductDTO(
             id: $product->id()->value(),

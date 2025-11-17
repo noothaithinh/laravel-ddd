@@ -1,18 +1,18 @@
 <?php
 
-namespace Modules\Product\GraphQL\Resolvers;
+namespace Modules\Product\Interface\GraphQL\Resolvers;
 
 use Modules\Product\Application\Commands\CreateProductCommand;
 use Modules\Product\Application\Commands\DeleteProductCommand;
 use Modules\Product\Application\Commands\UpdateProductCommand;
 use Modules\Product\Application\Commands\UpdateStockCommand;
-use Modules\Product\Application\Handlers\CreateProductHandler;
-use Modules\Product\Application\Handlers\DeleteProductHandler;
-use Modules\Product\Application\Handlers\UpdateProductHandler;
-use Modules\Product\Application\Handlers\UpdateStockHandler;
-use Modules\Product\GraphQL\Inputs\CreateProductInput;
-use Modules\Product\GraphQL\Inputs\UpdateProductInput;
-use Modules\Product\GraphQL\Types\ProductType;
+use Modules\Product\Application\CommandHandlers\CreateProductHandler;
+use Modules\Product\Application\CommandHandlers\DeleteProductHandler;
+use Modules\Product\Application\CommandHandlers\UpdateProductHandler;
+use Modules\Product\Application\CommandHandlers\UpdateStockHandler;
+use Modules\Product\Interface\GraphQL\Inputs\CreateProductInput;
+use Modules\Product\Interface\GraphQL\Inputs\UpdateProductInput;
+use Modules\Product\Interface\GraphQL\Types\ProductType;
 use TheCodingMachine\GraphQLite\Annotations\Mutation;
 
 class ProductMutationResolver
@@ -31,6 +31,7 @@ class ProductMutationResolver
     #[Mutation(name: 'createProduct')]
     public function createProduct(CreateProductInput $input): ProductType
     {
+        // Convert GraphQL Input directly to Command
         $command = new CreateProductCommand(
             name: $input->name,
             description: $input->description,
@@ -60,6 +61,7 @@ class ProductMutationResolver
     #[Mutation(name: 'updateProduct')]
     public function updateProduct(UpdateProductInput $input): ProductType
     {
+        // Convert GraphQL Input directly to Command
         $command = new UpdateProductCommand(
             id: $input->id,
             name: $input->name,

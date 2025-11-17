@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\Product\GraphQL\Types;
+namespace Modules\Product\Interface\GraphQL\Types;
 
 use TheCodingMachine\GraphQLite\Annotations\Field;
 use TheCodingMachine\GraphQLite\Annotations\Type;
 
-#[Type]
+#[Type(name:"Product")]
 class ProductType
 {
     public function __construct(

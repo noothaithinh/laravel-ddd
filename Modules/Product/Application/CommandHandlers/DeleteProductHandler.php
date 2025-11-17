@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Product\Application\Handlers;
+namespace Modules\Product\Application\CommandHandlers;
 
 use Modules\Product\Application\Commands\DeleteProductCommand;
 use Modules\Product\Domain\Repositories\ProductRepositoryInterface;

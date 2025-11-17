@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Product\Application\Handlers;
+namespace Modules\Product\Application\QueryHandlers;
 
 use Modules\Product\Application\DTOs\ProductDTO;
 use Modules\Product\Application\Queries\GetAllProductsQuery;

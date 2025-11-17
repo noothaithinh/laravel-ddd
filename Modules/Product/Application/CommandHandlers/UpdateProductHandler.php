@@ -1,26 +1,42 @@
 <?php
 
-namespace Modules\Product\Application\Handlers;
+namespace Modules\Product\Application\CommandHandlers;
 
+use Modules\Product\Application\Commands\UpdateProductCommand;
 use Modules\Product\Application\DTOs\ProductDTO;
-use Modules\Product\Application\Queries\GetProductByIdQuery;
 use Modules\Product\Domain\Repositories\ProductRepositoryInterface;
+use Modules\Product\Domain\ValueObjects\Money;
+use Modules\Product\Domain\ValueObjects\ProductDescription;
 use Modules\Product\Domain\ValueObjects\ProductId;
+use Modules\Product\Domain\ValueObjects\ProductName;
 
-class GetProductByIdHandler
+class UpdateProductHandler
 {
     public function __construct(
         private ProductRepositoryInterface $productRepository
     ) {
     }
 
-    public function handle(GetProductByIdQuery $query): ?ProductDTO
+    public function handle(UpdateProductCommand $command): ProductDTO
     {
-        $productId = ProductId::fromString($query->id);
+        $productId = ProductId::fromString($command->id);
         $product = $this->productRepository->findById($productId);
 
         if (!$product) {
-            return null;
+            throw new \DomainException("Product not found with ID: {$command->id}");
+        }
+
+        $product->updateDetails(
+            new ProductName($command->name),
+            new ProductDescription($command->description),
+            new Money($command->price, $command->currency)
+        );
+
+        $this->productRepository->save($product);
+
+        // Dispatch domain events
+        foreach ($product->pullDomainEvents() as $event) {
+            event($event);
         }
 
         return new ProductDTO(

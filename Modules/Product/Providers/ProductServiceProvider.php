@@ -4,12 +4,12 @@ namespace Modules\Product\Providers;
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Modules\Product\Application\Handlers\CreateProductHandler;
-use Modules\Product\Application\Handlers\DeleteProductHandler;
-use Modules\Product\Application\Handlers\GetAllProductsHandler;
-use Modules\Product\Application\Handlers\GetProductByIdHandler;
-use Modules\Product\Application\Handlers\UpdateProductHandler;
-use Modules\Product\Application\Handlers\UpdateStockHandler;
+use Modules\Product\Application\CommandHandlers\CreateProductHandler;
+use Modules\Product\Application\CommandHandlers\DeleteProductHandler;
+use Modules\Product\Application\CommandHandlers\UpdateProductHandler;
+use Modules\Product\Application\CommandHandlers\UpdateStockHandler;
+use Modules\Product\Application\QueryHandlers\GetAllProductsHandler;
+use Modules\Product\Application\QueryHandlers\GetProductByIdHandler;
 use Modules\Product\Domain\Events\ProductCreated;
 use Modules\Product\Domain\Events\ProductDeleted;
 use Modules\Product\Domain\Events\ProductUpdated;
@@ -50,6 +50,9 @@ class ProductServiceProvider extends ServiceProvider
     {
         // Load migrations
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+
+        // Load routes
+        $this->loadRoutesFrom(__DIR__ . '/../Routes/api.php');
 
         // Register event listeners
         Event::listen(ProductCreated::class, [ProductCreatedEventHandler::class, 'handle']);

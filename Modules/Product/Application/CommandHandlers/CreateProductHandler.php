@@ -1,35 +1,29 @@
 <?php
 
-namespace Modules\Product\Application\Handlers;
+namespace Modules\Product\Application\CommandHandlers;
 
-use Modules\Product\Application\Commands\UpdateProductCommand;
+use Modules\Product\Application\Commands\CreateProductCommand;
 use Modules\Product\Application\DTOs\ProductDTO;
+use Modules\Product\Domain\Aggregates\Product;
 use Modules\Product\Domain\Repositories\ProductRepositoryInterface;
 use Modules\Product\Domain\ValueObjects\Money;
 use Modules\Product\Domain\ValueObjects\ProductDescription;
-use Modules\Product\Domain\ValueObjects\ProductId;
 use Modules\Product\Domain\ValueObjects\ProductName;
 
-class UpdateProductHandler
+class CreateProductHandler
 {
     public function __construct(
         private ProductRepositoryInterface $productRepository
     ) {
     }
 
-    public function handle(UpdateProductCommand $command): ProductDTO
+    public function handle(CreateProductCommand $command): ProductDTO
     {
-        $productId = ProductId::fromString($command->id);
-        $product = $this->productRepository->findById($productId);
-
-        if (!$product) {
-            throw new \DomainException("Product not found with ID: {$command->id}");
-        }
-
-        $product->updateDetails(
+        $product = Product::create(
             new ProductName($command->name),
             new ProductDescription($command->description),
-            new Money($command->price, $command->currency)
+            new Money($command->price, $command->currency),
+            $command->stock
         );
 
         $this->productRepository->save($product);

@@ -18,13 +18,13 @@ return [
      |
      */
     'controllers' => [
-        'App\\Http\\Controllers',
-        'Modules\\Product\\GraphQL\\Resolvers',
+        'App\\GraphQL\\Controllers',
+        'Modules\\Product\\Interface\\GraphQL\\Resolvers',
     ],
     'types' => [
-        'App\\',
-        'Modules\\Product\\GraphQL\\Types',
-        'Modules\\Product\\GraphQL\\Inputs',
+        'App\\GraphQL\\Types',
+        'Modules\\Product\\Interface\\GraphQL\\Types',
+        'Modules\\Product\\Interface\\GraphQL\\Inputs',
     ],
     'debug' => DebugFlag::RETHROW_UNSAFE_EXCEPTIONS,
     'uri' => env('GRAPHQLITE_URI', '/graphql'),

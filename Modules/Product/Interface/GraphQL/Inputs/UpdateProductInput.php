@@ -1,13 +1,16 @@
 <?php
 
-namespace Modules\Product\GraphQL\Inputs;
+namespace Modules\Product\Interface\GraphQL\Inputs;
 
 use TheCodingMachine\GraphQLite\Annotations\Field;
 use TheCodingMachine\GraphQLite\Annotations\Input;
 
 #[Input]
-class CreateProductInput
+class UpdateProductInput
 {
+    #[Field]
+    public string $id;
+
     #[Field]
     public string $name;
 
@@ -19,7 +22,4 @@ class CreateProductInput
 
     #[Field]
     public string $currency = 'USD';
-
-    #[Field]
-    public int $stock = 0;
 }

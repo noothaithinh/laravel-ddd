@@ -1,37 +1,30 @@
 <?php
 
-namespace Modules\Product\Application\Handlers;
+namespace Modules\Product\Application\CommandHandlers;
 
-use Modules\Product\Application\Commands\CreateProductCommand;
+use Modules\Product\Application\Commands\UpdateStockCommand;
 use Modules\Product\Application\DTOs\ProductDTO;
-use Modules\Product\Domain\Aggregates\Product;
 use Modules\Product\Domain\Repositories\ProductRepositoryInterface;
-use Modules\Product\Domain\ValueObjects\Money;
-use Modules\Product\Domain\ValueObjects\ProductDescription;
-use Modules\Product\Domain\ValueObjects\ProductName;
+use Modules\Product\Domain\ValueObjects\ProductId;
 
-class CreateProductHandler
+class UpdateStockHandler
 {
     public function __construct(
         private ProductRepositoryInterface $productRepository
     ) {
     }
 
-    public function handle(CreateProductCommand $command): ProductDTO
+    public function handle(UpdateStockCommand $command): ProductDTO
     {
-        $product = Product::create(
-            new ProductName($command->name),
-            new ProductDescription($command->description),
-            new Money($command->price, $command->currency),
-            $command->stock
-        );
+        $productId = ProductId::fromString($command->id);
+        $product = $this->productRepository->findById($productId);
 
-        $this->productRepository->save($product);
-
-        // Dispatch domain events
-        foreach ($product->pullDomainEvents() as $event) {
-            event($event);
+        if (!$product) {
+            throw new \DomainException("Product not found with ID: {$command->id}");
         }
+
+        $product->updateStock($command->stock);
+        $this->productRepository->save($product);
 
         return new ProductDTO(
             id: $product->id()->value(),

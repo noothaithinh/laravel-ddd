@@ -22,10 +22,11 @@ This project demonstrates a clean, scalable architecture for building modern Lar
 
 - ✅ **Domain-Driven Design (DDD)** - Business logic isolation
 - ✅ **CQRS Pattern** - Separated read/write operations
-- ✅ **GraphQL API** - Flexible, type-safe API
+- ✅ **Dual API Interfaces** - GraphQL + REST API
 - ✅ **Event-Driven Architecture** - Domain events for side effects
 - ✅ **Value Objects** - Type safety and validation
 - ✅ **Repository Pattern** - Data access abstraction
+- ✅ **Clean Architecture** - Layer independence and testability
 
 ### Tech Stack
 
@@ -34,6 +35,14 @@ This project demonstrates a clean, scalable architecture for building modern Lar
 - **nwidart/laravel-modules** - Modular architecture
 - **SQLite** - Database (easily switchable)
 
+### Key Features
+
+- 🔵 **GraphQL API** at `/graphql` with GraphiQL playground
+- 🟢 **REST API** at `/api/v1/products` with JSON responses
+- 🎯 **Same business logic** serves both APIs
+- 📦 **Modular structure** - easy to add new modules
+- 🧪 **Highly testable** - mock any layer independently
+
 ---
 
 ## 🏗️ Architecture
@@ -41,6 +50,38 @@ This project demonstrates a clean, scalable architecture for building modern Lar
 ### High-Level Architecture Diagram
 
 ```
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                      Interface Layer                             │
+│                   (Presentation / API)                           │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ┌──────────────────────┐      ┌──────────────────────┐       │
+│  │   GraphQL API        │      │     REST API         │       │
+│  ├──────────────────────┤      ├──────────────────────┤       │
+│  │                      │      │                      │       │
+│  │  ProductQueryResolver│      │  ProductController   │       │
+│  │  • product(id)       │      │  • index() GET       │       │
+│  │  • products()        │      │  • show(id) GET      │       │
+│  │                      │      │  • store() POST      │       │
+│  │ ProductMutationRslvr │      │  • update() PUT      │       │
+│  │  • createProduct     │      │  • destroy() DELETE  │       │
+│  │  • updateProduct     │      │  • updateStock()     │       │
+│  │  • deleteProduct     │      │                      │       │
+│  │  • updateStock       │      │                      │       │
+│  │                      │      │                      │       │
+│  │  Types & Inputs      │      │  Requests & Resources│       │
+│  │  • ProductType       │      │  • CreateProductReq  │       │
+│  │  • CreateInput       │      │  • UpdateProductReq  │       │
+│  │  • UpdateInput       │      │  • ProductResource   │       │
+│  └──────────┬───────────┘      └──────────┬───────────┘       │
+│             │                              │                    │
+│             └──────────────┬───────────────┘                    │
+│                            │                                    │
+└────────────────────────────┼────────────────────────────────────┘
+                             │
+                             │ Both use same handlers
+                             ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                        GraphQL Layer                             │
 │  ┌──────────────────────┐      ┌──────────────────────┐        │
@@ -63,6 +104,7 @@ This project demonstrates a clean, scalable architecture for building modern Lar
 │  │           ▼              │  │           ▼              │    │
 │  │  ┌──────────────────┐   │  │  ┌──────────────────┐   │    │
 │  │  │  Query Handlers  │   │  │  │ Command Handlers │   │    │
+│  │  │  (QueryHandlers/)│   │  │  │(CommandHandlers/)│   │    │
 │  │  └────────┬─────────┘   │  │  └────────┬─────────┘   │    │
 │  └───────────┼──────────────┘  └───────────┼─────────────┘    │
 └──────────────┼─────────────────────────────┼───────────────────┘
@@ -129,7 +171,10 @@ This project demonstrates a clean, scalable architecture for building modern Lar
 ```
 Modules/Product/
 │
-├── 📁 Domain/                          # Core Business Logic
+├── Routes/
+│   └── api.php                         # REST API Routes
+│
+├── composer.json
 │   ├── 📁 Aggregates/
 │   │   └── Product.php                 # ⭐ Aggregate Root
 │   ├── 📁 Events/
@@ -151,20 +196,19 @@ Modules/Product/
 │   │   ├── UpdateProductCommand.php
 │   │   ├── DeleteProductCommand.php
 │   │   └── UpdateStockCommand.php
-│   ├── 📁 Queries/                     # Read Operations
-│   │   ├── GetProductByIdQuery.php
-│   │   └── GetAllProductsQuery.php
-│   ├── 📁 Handlers/
+│   ├── 📁 CommandHandlers/             # Command Handlers
 │   │   ├── CreateProductHandler.php
 │   │   ├── UpdateProductHandler.php
 │   │   ├── DeleteProductHandler.php
-│   │   ├── UpdateStockHandler.php
+│   │   └── UpdateStockHandler.php
+│   ├── 📁 Queries/                     # Read Operations
+│   │   ├── GetProductByIdQuery.php
+│   │   └── GetAllProductsQuery.php
+│   ├── 📁 QueryHandlers/               # Query Handlers
 │   │   ├── GetProductByIdHandler.php
 │   │   └── GetAllProductsHandler.php
 │   └── 📁 DTOs/
-│       ├── ProductDTO.php
-│       ├── CreateProductDTO.php
-│       └── UpdateProductDTO.php
+│       └── ProductDTO.php              # Output only
 │
 ├── 📁 Infrastructure/                  # Technical Implementation
 │   ├── 📁 Models/
@@ -176,15 +220,25 @@ Modules/Product/
 │       ├── ProductUpdatedEventHandler.php
 │       └── ProductDeletedEventHandler.php
 │
-├── 📁 GraphQL/                         # API Layer
-│   ├── 📁 Types/
-│   │   └── ProductType.php             # GraphQL Output Type
-│   ├── 📁 Inputs/
-│   │   ├── CreateProductInput.php
-│   │   └── UpdateProductInput.php
-│   └── 📁 Resolvers/
-│       ├── ProductQueryResolver.php     # 🔍 Read Operations
-│       └── ProductMutationResolver.php  # ✏️ Write Operations
+├── 📁 Interface/                        # API Layer (Presentation)
+│   ├── 📁 GraphQL/                     # GraphQL API
+│   │   ├── 📁 Types/
+│   │   │   └── ProductType.php         # GraphQL Output Type
+│   │   ├── 📁 Inputs/
+│   │   │   ├── CreateProductInput.php
+│   │   │   └── UpdateProductInput.php
+│   │   └── 📁 Resolvers/
+│   │       ├── ProductQueryResolver.php     # 🔍 GraphQL Queries
+│   │       └── ProductMutationResolver.php  # ✏️ GraphQL Mutations
+│   └── 📁 API/                         # REST API
+│       ├── 📁 Controllers/
+│       │   └── ProductController.php        # 🎮 REST Controller
+│       ├── 📁 Requests/
+│       │   ├── CreateProductRequest.php     # Validation
+│       │   ├── UpdateProductRequest.php
+│       │   └── UpdateStockRequest.php
+│       └── 📁 Resources/
+│           └── ProductResource.php          # JSON Response Format
 │
 ├── 📁 Providers/
 │   └── ProductServiceProvider.php
@@ -196,7 +250,8 @@ Modules/Product/
 │   └── 📁 Migrations/
 │       └── 2024_01_01_000000_create_products_table.php
 │
-├── composer.json
+├── 📁 Routes/
+│   └── api.php                         # REST API Routes
 ├── module.json
 └── README.md
 ```
@@ -294,7 +349,7 @@ Modules/Product/
 │                                                              │
 │  ┌─────────────────────┐      ┌──────────────────────┐     │
 │  │   Commands (Write)  │      │   Queries (Read)     │     │
-│  ├─────────────────────┤      ├──────────────────────┤     │
+│  ├─────────────────────┐      ├──────────────────────┤     │
 │  │                     │      │                      │     │
 │  │ CreateProduct       │      │ GetProductById       │     │
 │  │ UpdateProduct       │      │ GetAllProducts       │     │
@@ -306,6 +361,7 @@ Modules/Product/
 │             ▼                             ▼                  │
 │  ┌─────────────────────┐      ┌──────────────────────┐     │
 │  │  Command Handlers   │      │   Query Handlers     │     │
+│  │ (CommandHandlers/)  │      │  (QueryHandlers/)    │     │
 │  ├─────────────────────┤      ├──────────────────────┤     │
 │  │                     │      │                      │     │
 │  │ • Uses Repository   │      │ • Uses Repository    │     │
@@ -333,7 +389,7 @@ Modules/Product/
 └──────────────────────────────────────────────────────────────┘
 
 CQRS Benefits:
-├─ Separation of Concerns
+├─ Separation of Concerns (CommandHandlers vs QueryHandlers)
 ├─ Optimized Read/Write Models
 ├─ Scalability (different databases)
 └─ Clear Intent
@@ -717,16 +773,18 @@ http://127.0.0.1:8000/graphiql
 
 ---
 
-## 📡 GraphQL API
+## 📡 API Documentation
 
-### Endpoints
+### 🔵 GraphQL API
+
+#### Endpoints
 
 - **GraphQL Endpoint**: `http://127.0.0.1:8000/graphql`
 - **GraphiQL Playground**: `http://127.0.0.1:8000/graphiql`
 
-### Schema Overview
+#### Schema Overview
 
-#### Queries (Read)
+##### Queries (Read)
 ```graphql
 type Query {
   product(id: ID!): ProductType
@@ -734,7 +792,7 @@ type Query {
 }
 ```
 
-#### Mutations (Write)
+##### Mutations (Write)
 ```graphql
 type Mutation {
   createProduct(input: CreateProductInput!): ProductType!
@@ -744,7 +802,7 @@ type Mutation {
 }
 ```
 
-#### Types
+##### Types
 ```graphql
 type ProductType {
   id: ID!
@@ -774,6 +832,84 @@ input UpdateProductInput {
   description: String
   price: Float!
   currency: String = "USD"
+}
+```
+
+### 🟢 REST API
+
+#### Base URL
+```
+http://127.0.0.1:8000/api/v1
+```
+
+#### Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/products` | List all products (paginated) |
+| `GET` | `/products/{id}` | Get single product |
+| `POST` | `/products` | Create new product |
+| `PUT` | `/products/{id}` | Update product |
+| `DELETE` | `/products/{id}` | Delete product |
+| `PATCH` | `/products/{id}/stock` | Update stock |
+
+#### Request/Response Examples
+
+##### Create Product (POST)
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/products \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Laptop",
+    "description": "High-performance laptop",
+    "price": 1299.99,
+    "currency": "USD",
+    "stock": 50
+  }'
+```
+
+Response:
+```json
+{
+  "data": {
+    "id": "uuid-here",
+    "name": "Laptop",
+    "description": "High-performance laptop",
+    "price": 1299.99,
+    "formatted_price": "USD 1,299.99",
+    "currency": "USD",
+    "stock": 50,
+    "is_in_stock": true,
+    "is_active": true,
+    "created_at": "2024-01-01T00:00:00.000000Z",
+    "updated_at": "2024-01-01T00:00:00.000000Z"
+  },
+  "message": "Product created successfully"
+}
+```
+
+##### List Products (GET)
+```bash
+curl http://127.0.0.1:8000/api/v1/products
+```
+
+Response:
+```json
+{
+  "data": [
+    {
+      "id": "uuid-here",
+      "name": "Laptop",
+      "price": 1299.99,
+      "formatted_price": "USD 1,299.99",
+      "stock": 50,
+      "is_in_stock": true
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 15
+  }
 }
 ```
 
@@ -896,7 +1032,7 @@ mutation {
 
 ---
 
-## 🎯 Design Patterns
+## 🎯 Design Patterns & Data Flow
 
 ### 1. Domain-Driven Design (DDD)
 
@@ -919,7 +1055,8 @@ mutation {
 ### 2. CQRS (Command Query Responsibility Segregation)
 
 **Commands** (Write)
-- Change system state
+- Express intent to change state
+- Direct conversion from GraphQL Input
 - Return DTOs
 - Trigger domain events
 
@@ -928,7 +1065,145 @@ mutation {
 - Optimized for reading
 - Return DTOs
 
-### 3. Repository Pattern
+### 3. Data Flow Architecture
+
+#### Write Operation Flow (Create Product Example)
+
+##### GraphQL API Flow
+```
+1. GraphQL Mutation (CreateProductInput)
+   ↓
+2. ProductMutationResolver::createProduct()
+   ↓
+3. CreateProductCommand (from input)
+   ↓
+4. CreateProductHandler::handle()
+   ↓
+5. Product::create() (Domain Aggregate)
+   ↓
+6. ProductRepository::save()
+   ↓
+7. ProductModel (Eloquent/Database)
+   ↓
+8. ProductDTO (from Domain)
+   ↓
+9. ProductType (GraphQL Response)
+```
+
+##### REST API Flow
+```
+1. POST /api/v1/products (JSON body)
+   ↓
+2. CreateProductRequest::validated()
+   ↓
+3. ProductController::store()
+   ↓
+4. CreateProductCommand (from request)
+   ↓
+5. CreateProductHandler::handle()
+   ↓
+6. Product::create() (Domain Aggregate)
+   ↓
+7. ProductRepository::save()
+   ↓
+8. ProductModel (Eloquent/Database)
+   ↓
+9. ProductDTO (from Domain)
+   ↓
+10. ProductResource (JSON Response)
+```
+
+**Key Observations:**
+- Steps 4-8 are **identical** for both APIs
+- Same Commands, Handlers, Domain logic, Repository
+- Only steps 1-3 (input) and 9-10 (output) differ
+- True separation of concerns
+
+#### Read Operation Flow
+
+##### GraphQL API Flow
+```
+1. GraphQL Query (product/products)
+   ↓
+2. ProductQueryResolver
+   ↓
+3. GetProductByIdQuery / GetAllProductsQuery
+   ↓
+4. QueryHandler::handle()
+   ↓
+5. ProductRepository::find()
+   ↓
+6. ProductDTO
+   ↓
+7. ProductType (GraphQL Response)
+```
+
+##### REST API Flow
+```
+1. GET /api/v1/products/{id}
+   ↓
+2. ProductController::show()
+   ↓
+3. GetProductByIdQuery
+   ↓
+4. QueryHandler::handle()
+   ↓
+5. ProductRepository::find()
+   ↓
+6. ProductDTO
+   ↓
+7. ProductResource (JSON Response)
+```
+
+**Key Principle:** Commands replace input DTOs
+- ✅ Input (GraphQL/REST) → Command (direct, clear)
+- ❌ Input → DTO → Command (unnecessary duplication)
+
+#### Object Responsibilities
+
+| Object | Purpose | When Used |
+|--------|---------|-----------|
+| **GraphQL Input** | GraphQL API contract | GraphQL Mutations (write) |
+| **REST Request** | REST API validation | REST POST/PUT requests |
+| **Command** | Express write intent | Write operations (both APIs) |
+| **Query** | Express read intent | Read operations (both APIs) |
+| **ProductDTO** | Response data | Handler output only |
+| **Domain Object** | Business logic | Core operations |
+| **GraphQL Type** | GraphQL response | GraphQL responses |
+| **REST Resource** | JSON API response | REST API responses |
+
+**Why no CreateProductDTO/UpdateProductDTO?**
+- Commands already serve the input purpose
+- DTOs are only for output (responses)
+- Simpler and more maintainable
+
+### 4. Interface Layer Architecture
+
+The **Interface Layer** provides multiple ways to interact with the same business logic:
+
+#### Dual Interface Benefits
+
+**Same Application Layer:**
+```
+GraphQL API + REST API
+      ↓           ↓
+   Same Commands, Queries, and Handlers
+              ↓
+      Same Domain Logic
+```
+
+**Advantages:**
+- ✅ Business logic written once, exposed multiple ways
+- ✅ Easy to add new interfaces (CLI, gRPC, WebSocket)
+- ✅ Consistent behavior across all APIs
+- ✅ Test business logic independently of API type
+- ✅ Switch or migrate between API types without changing business logic
+
+**When to use which?**
+- **GraphQL**: Complex queries, mobile apps, flexible data fetching
+- **REST**: Simple CRUD, traditional web apps, caching-friendly
+
+### 5. Repository Pattern
 
 **Benefits:**
 - Abstracts data access
@@ -936,7 +1211,7 @@ mutation {
 - Swappable implementations
 - Domain model independence
 
-### 4. Event-Driven Architecture
+### 5. Event-Driven Architecture
 
 **Domain Events:**
 ```php
@@ -947,13 +1222,48 @@ Product::create() → ProductCreated event
     → Cache update
 ```
 
-### 5. Dependency Injection
+### 6. Dependency Injection
 
 All dependencies injected via constructor:
 ```php
 public function __construct(
     private ProductRepositoryInterface $repository
 ) {}
+```
+
+### 7. Testability
+
+**Test without GraphQL:**
+```php
+// Direct command usage
+$command = new CreateProductCommand(
+    name: 'Test Product',
+    price: 99.99,
+    // ...
+);
+
+$result = $handler->handle($command);
+```
+
+**Flexibility - Same Command, Different Interface:**
+```php
+// GraphQL
+$command = new CreateProductCommand(
+    name: $input->name,
+    // ...
+);
+
+// REST API (future)
+$command = new CreateProductCommand(
+    name: $request->input('name'),
+    // ...
+);
+
+// CLI Command (future)
+$command = new CreateProductCommand(
+    name: $input->getArgument('name'),
+    // ...
+);
 ```
 
 ---

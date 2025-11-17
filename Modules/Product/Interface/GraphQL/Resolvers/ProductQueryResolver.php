@@ -1,12 +1,12 @@
 <?php
 
-namespace Modules\Product\GraphQL\Resolvers;
+namespace Modules\Product\Interface\GraphQL\Resolvers;
 
-use Modules\Product\Application\Handlers\GetAllProductsHandler;
-use Modules\Product\Application\Handlers\GetProductByIdHandler;
+use Modules\Product\Application\QueryHandlers\GetAllProductsHandler;
+use Modules\Product\Application\QueryHandlers\GetProductByIdHandler;
 use Modules\Product\Application\Queries\GetAllProductsQuery;
 use Modules\Product\Application\Queries\GetProductByIdQuery;
-use Modules\Product\GraphQL\Types\ProductType;
+use Modules\Product\Interface\GraphQL\Types\ProductType;
 use TheCodingMachine\GraphQLite\Annotations\Query;
 
 class ProductQueryResolver
