@@ -1,0 +1,11 @@
+{
+    "name": "modules/product",
+    "description": "Product module with DDD, GraphQL and CQRS",
+    "type": "laravel-module",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Product\\": ""
+        }
+    }
+}

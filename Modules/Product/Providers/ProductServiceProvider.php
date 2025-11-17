@@ -1,0 +1,75 @@
+<?php
+
+namespace Modules\Product\Providers;
+
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+use Modules\Product\Application\Handlers\CreateProductHandler;
+use Modules\Product\Application\Handlers\DeleteProductHandler;
+use Modules\Product\Application\Handlers\GetAllProductsHandler;
+use Modules\Product\Application\Handlers\GetProductByIdHandler;
+use Modules\Product\Application\Handlers\UpdateProductHandler;
+use Modules\Product\Application\Handlers\UpdateStockHandler;
+use Modules\Product\Domain\Events\ProductCreated;
+use Modules\Product\Domain\Events\ProductDeleted;
+use Modules\Product\Domain\Events\ProductUpdated;
+use Modules\Product\Domain\Repositories\ProductRepositoryInterface;
+use Modules\Product\Infrastructure\EventHandlers\ProductCreatedEventHandler;
+use Modules\Product\Infrastructure\EventHandlers\ProductDeletedEventHandler;
+use Modules\Product\Infrastructure\EventHandlers\ProductUpdatedEventHandler;
+use Modules\Product\Infrastructure\Repositories\EloquentProductRepository;
+
+class ProductServiceProvider extends ServiceProvider
+{
+    /**
+     * Register the service provider.
+     */
+    public function register(): void
+    {
+        // Register repository binding
+        $this->app->bind(
+            ProductRepositoryInterface::class,
+            EloquentProductRepository::class
+        );
+
+        // Register command handlers
+        $this->app->singleton(CreateProductHandler::class);
+        $this->app->singleton(UpdateProductHandler::class);
+        $this->app->singleton(DeleteProductHandler::class);
+        $this->app->singleton(UpdateStockHandler::class);
+
+        // Register query handlers
+        $this->app->singleton(GetProductByIdHandler::class);
+        $this->app->singleton(GetAllProductsHandler::class);
+    }
+
+    /**
+     * Bootstrap the application events.
+     */
+    public function boot(): void
+    {
+        // Load migrations
+        $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+
+        // Register event listeners
+        Event::listen(ProductCreated::class, [ProductCreatedEventHandler::class, 'handle']);
+        Event::listen(ProductUpdated::class, [ProductUpdatedEventHandler::class, 'handle']);
+        Event::listen(ProductDeleted::class, [ProductDeletedEventHandler::class, 'handle']);
+    }
+
+    /**
+     * Get the services provided by the provider.
+     */
+    public function provides(): array
+    {
+        return [
+            ProductRepositoryInterface::class,
+            CreateProductHandler::class,
+            UpdateProductHandler::class,
+            DeleteProductHandler::class,
+            UpdateStockHandler::class,
+            GetProductByIdHandler::class,
+            GetAllProductsHandler::class,
+        ];
+    }
+}
