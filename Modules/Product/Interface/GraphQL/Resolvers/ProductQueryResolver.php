@@ -2,9 +2,8 @@
 
 namespace Modules\Product\Interface\GraphQL\Resolvers;
 
+use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Product\Application\DTOs\ProductDTO;
-use Modules\Product\Application\QueryHandlers\GetAllProductsHandler;
-use Modules\Product\Application\QueryHandlers\GetProductByIdHandler;
 use Modules\Product\Application\Queries\GetAllProductsQuery;
 use Modules\Product\Application\Queries\GetProductByIdQuery;
 use TheCodingMachine\GraphQLite\Annotations\Query;
@@ -12,8 +11,7 @@ use TheCodingMachine\GraphQLite\Annotations\Query;
 class ProductQueryResolver
 {
     public function __construct(
-        private GetProductByIdHandler $getProductByIdHandler,
-        private GetAllProductsHandler $getAllProductsHandler
+        private CommandBusInterface $commandBus
     ) {
     }
 
@@ -24,7 +22,7 @@ class ProductQueryResolver
     public function getProduct(string $id): ?ProductDTO
     {
         $query = new GetProductByIdQuery($id);
-        return $this->getProductByIdHandler->handle($query);
+        return $this->commandBus->dispatch($query);
     }
 
     /**
@@ -36,6 +34,6 @@ class ProductQueryResolver
     public function getProducts(int $page = 1, int $perPage = 15): array
     {
         $query = new GetAllProductsQuery($page, $perPage);
-        return $this->getAllProductsHandler->handle($query);
+        return $this->commandBus->dispatch($query);
     }
 }

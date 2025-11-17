@@ -32,6 +32,7 @@ This project demonstrates a clean, scalable architecture for building modern Lar
 
 - **Laravel 10+** - PHP Framework
 - **GraphQLite** - GraphQL library for PHP
+- **Laravel Tactician** - Command bus for CQRS implementation
 - **nwidart/laravel-modules** - Modular architecture
 - **SQLite** - Database (easily switchable)
 
@@ -1171,43 +1172,59 @@ class ProductType
 }
 ```
 
-**Query Resolver (simplified):**
+**Query Resolver (simplified with Tactician):**
 ```php
-#[Query]
-public function product(string $id): ProductDTO
-{
-    $query = new GetProductByIdQuery($id);
-    $productDTO = $this->queryBus->handle($query);
-    
-    return $productDTO; // GraphQLite auto-decorates with ProductType!
-}
+use Joselfonseca\LaravelTactician\CommandBusInterface;
 
-#[Query]
-#[Type('[Product!]!')]
-public function products(int $page = 1, int $perPage = 15): array
+class ProductQueryResolver
 {
-    $query = new GetAllProductsQuery($page, $perPage);
-    $products = $this->queryBus->handle($query);
-    
-    return $products; // Array of DTOs - all auto-decorated!
+    public function __construct(
+        private CommandBusInterface $commandBus
+    ) {}
+
+    #[Query]
+    public function product(string $id): ProductDTO
+    {
+        $query = new GetProductByIdQuery($id);
+        return $this->commandBus->dispatch($query);
+        // GraphQLite auto-decorates with ProductType!
+    }
+
+    #[Query]
+    #[Type('[Product!]!')]
+    public function products(int $page = 1, int $perPage = 15): array
+    {
+        $query = new GetAllProductsQuery($page, $perPage);
+        return $this->commandBus->dispatch($query);
+        // Array of DTOs - all auto-decorated!
+    }
 }
 ```
 
-**Mutation Resolver (simplified):**
+**Mutation Resolver (simplified with Tactician):**
 ```php
-#[Mutation]
-public function createProduct(CreateProductInput $input): ProductDTO
+use Joselfonseca\LaravelTactician\CommandBusInterface;
+
+class ProductMutationResolver
 {
-    $command = new CreateProductCommand(
-        name: $input->name,
-        description: $input->description,
-        price: $input->price,
-        currency: $input->currency,
-        stock: $input->stock,
-    );
-    
-    $productDTO = $this->commandBus->handle($command);
-    return $productDTO; // GraphQLite auto-decorates!
+    public function __construct(
+        private CommandBusInterface $commandBus
+    ) {}
+
+    #[Mutation]
+    public function createProduct(CreateProductInput $input): ProductDTO
+    {
+        $command = new CreateProductCommand(
+            name: $input->name,
+            description: $input->description,
+            price: $input->price,
+            currency: $input->currency,
+            stock: $input->stock,
+        );
+        
+        return $this->commandBus->dispatch($command);
+        // GraphQLite auto-decorates!
+    }
 }
 ```
 
@@ -1337,6 +1354,166 @@ Both **Product** and **Order** modules use this pattern consistently:
 
 ### 3. CQRS (Command Query Responsibility Segregation)
 
+#### Laravel Tactician Command Bus
+
+This project uses **Laravel Tactician** as the command bus implementation for CQRS. Tactician provides a clean, lightweight command bus that routes commands and queries to their respective handlers.
+
+**Benefits:**
+- ✅ Decouples resolvers from handlers
+- ✅ Single point of command/query dispatch
+- ✅ Easy to add middleware (logging, validation, transactions)
+- ✅ Testable without full framework
+- ✅ Follows single responsibility principle
+
+**Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Tactician Command Bus                     │
+│                   (CQRS Implementation)                      │
+├─────────────────────────────────────────────────────────────┤
+│                                                              │
+│  Resolver/Controller                                         │
+│       │                                                      │
+│       │ Create Command/Query                                │
+│       ▼                                                      │
+│  ┌──────────────────────────────────────────────────┐      │
+│  │        CommandBusInterface::dispatch()            │      │
+│  │                                                   │      │
+│  │  $this->commandBus->dispatch($command);          │      │
+│  └────────────────────┬─────────────────────────────┘      │
+│                       │                                      │
+│                       │ Route to handler                     │
+│                       ▼                                      │
+│  ┌──────────────────────────────────────────────────┐      │
+│  │           Handler Locator                         │      │
+│  │  (Maps Command/Query → Handler)                  │      │
+│  └────────────────────┬─────────────────────────────┘      │
+│                       │                                      │
+│                       │ Resolve handler                      │
+│                       ▼                                      │
+│  ┌──────────────────────────────────────────────────┐      │
+│  │         CommandHandler/QueryHandler               │      │
+│  │  • Uses Repository                                │      │
+│  │  • Applies business logic                         │      │
+│  │  • Returns DTO                                    │      │
+│  └──────────────────────────────────────────────────┘      │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘
+```
+
+#### Implementation Example
+
+**1. Register Handlers in Service Provider:**
+
+```php
+use Joselfonseca\LaravelTactician\CommandBusInterface;
+
+public function register(): void
+{
+    // Register handlers with Tactician
+    $this->app->resolving(CommandBusInterface::class, function (CommandBusInterface $bus) {
+        // Command handlers
+        $bus->addHandler(CreateProductCommand::class, CreateProductHandler::class);
+        $bus->addHandler(UpdateProductCommand::class, UpdateProductHandler::class);
+        
+        // Query handlers
+        $bus->addHandler(GetProductByIdQuery::class, GetProductByIdHandler::class);
+        $bus->addHandler(GetAllProductsQuery::class, GetAllProductsHandler::class);
+    });
+}
+```
+
+**2. Use CommandBus in Resolvers:**
+
+```php
+use Joselfonseca\LaravelTactician\CommandBusInterface;
+
+class ProductMutationResolver
+{
+    public function __construct(
+        private CommandBusInterface $commandBus
+    ) {}
+
+    #[Mutation]
+    public function createProduct(CreateProductInput $input): ProductDTO
+    {
+        $command = new CreateProductCommand(
+            name: $input->name,
+            price: $input->price,
+            // ...
+        );
+
+        return $this->commandBus->dispatch($command);
+    }
+}
+```
+
+**3. Handler Implementation:**
+
+```php
+class CreateProductHandler
+{
+    public function __construct(
+        private ProductRepositoryInterface $repository
+    ) {}
+
+    public function handle(CreateProductCommand $command): ProductDTO
+    {
+        // Business logic here
+        $product = Product::create(/* ... */);
+        $this->repository->save($product);
+        
+        return ProductDTO::fromDomain($product);
+    }
+}
+```
+
+#### Configuration
+
+Tactician configuration is located in `config/laravel-tactician.php`:
+
+```php
+return [
+    'locator' => LaravelLazyLocator::class,      // Uses Laravel's service container
+    'inflector' => HandleInflector::class,        // Calls handle() method
+    'extractor' => ClassNameExtractor::class,     // Uses command class name
+    'bus' => Bus::class,                          // Default command bus
+];
+```
+
+#### Benefits Over Direct Injection
+
+**Before (Direct Injection):**
+```php
+class ProductMutationResolver
+{
+    public function __construct(
+        private CreateProductHandler $createProductHandler,
+        private UpdateProductHandler $updateProductHandler,
+        private DeleteProductHandler $deleteProductHandler,
+        private UpdateStockHandler $updateStockHandler
+    ) {} // 4+ dependencies
+}
+```
+
+**After (Tactician):**
+```php
+class ProductMutationResolver
+{
+    public function __construct(
+        private CommandBusInterface $commandBus
+    ) {} // Single dependency!
+}
+```
+
+**Advantages:**
+- ✅ Single dependency instead of N handlers
+- ✅ Add new commands without changing constructor
+- ✅ Easy to add cross-cutting concerns (logging, validation)
+- ✅ Can switch handler implementations at runtime
+- ✅ Middleware pipeline for commands
+
 **Commands** (Write)
 - Express intent to change state
 - Direct conversion from GraphQL Input
@@ -1350,7 +1527,7 @@ Both **Product** and **Order** modules use this pattern consistently:
 
 ### 4. Data Flow Architecture
 
-#### Write Operation Flow (Create Product Example)
+#### Write Operation Flow (Create Product Example with Tactician)
 
 ##### GraphQL API Flow
 ```
@@ -1360,17 +1537,21 @@ Both **Product** and **Order** modules use this pattern consistently:
    ↓
 3. CreateProductCommand (from input)
    ↓
-4. CreateProductHandler::handle()
+4. CommandBus::dispatch($command)  ← Tactician
    ↓
-5. Product::create() (Domain Aggregate)
+5. CreateProductHandler::handle()
    ↓
-6. ProductRepository::save()
+6. Product::create() (Domain Aggregate)
    ↓
-7. ProductModel (Eloquent/Database)
+7. ProductRepository::save()
    ↓
-8. ProductDTO (from Domain)
+8. ProductModel (Eloquent/Database)
    ↓
-9. ProductType (GraphQL Response)
+9. ProductDTO (from Domain)
+   ↓
+10. Return through CommandBus
+   ↓
+11. ProductType (GraphQL Response via Decorator)
 ```
 
 ##### REST API Flow
@@ -1383,26 +1564,31 @@ Both **Product** and **Order** modules use this pattern consistently:
    ↓
 4. CreateProductCommand (from request)
    ↓
-5. CreateProductHandler::handle()
+5. CommandBus::dispatch($command)  ← Tactician
    ↓
-6. Product::create() (Domain Aggregate)
+6. CreateProductHandler::handle()
    ↓
-7. ProductRepository::save()
+7. Product::create() (Domain Aggregate)
    ↓
-8. ProductModel (Eloquent/Database)
+8. ProductRepository::save()
    ↓
-9. ProductDTO (from Domain)
+9. ProductModel (Eloquent/Database)
    ↓
-10. ProductResource (JSON Response)
+10. ProductDTO (from Domain)
+   ↓
+11. Return through CommandBus
+   ↓
+12. ProductResource (JSON Response)
 ```
 
 **Key Observations:**
-- Steps 4-8 are **identical** for both APIs
+- Steps 5-11 are **identical** for both APIs
+- Tactician CommandBus routes commands to handlers
 - Same Commands, Handlers, Domain logic, Repository
-- Only steps 1-3 (input) and 9-10 (output) differ
+- Only steps 1-4 (input) and 12 (output) differ
 - True separation of concerns
 
-#### Read Operation Flow
+#### Read Operation Flow (with Tactician)
 
 ##### GraphQL API Flow
 ```
@@ -1412,13 +1598,17 @@ Both **Product** and **Order** modules use this pattern consistently:
    ↓
 3. GetProductByIdQuery / GetAllProductsQuery
    ↓
-4. QueryHandler::handle()
+4. CommandBus::dispatch($query)  ← Tactician
    ↓
-5. ProductRepository::find()
+5. QueryHandler::handle()
    ↓
-6. ProductDTO
+6. ProductRepository::find()
    ↓
-7. ProductType (GraphQL Response)
+7. ProductDTO
+   ↓
+8. Return through CommandBus
+   ↓
+9. ProductType (GraphQL Response via Decorator)
 ```
 
 ##### REST API Flow
@@ -1429,16 +1619,26 @@ Both **Product** and **Order** modules use this pattern consistently:
    ↓
 3. GetProductByIdQuery
    ↓
-4. QueryHandler::handle()
+4. CommandBus::dispatch($query)  ← Tactician
    ↓
-5. ProductRepository::find()
+5. QueryHandler::handle()
    ↓
-6. ProductDTO
+6. ProductRepository::find()
    ↓
-7. ProductResource (JSON Response)
+7. ProductDTO
+   ↓
+8. Return through CommandBus
+   ↓
+9. ProductResource (JSON Response)
 ```
 
-**Key Principle:** Commands replace input DTOs
+**Key Principle:** Tactician CommandBus unifies command/query dispatch
+- ✅ Single dispatch point (CommandBus)
+- ✅ Automatic handler routing
+- ✅ Consistent pattern across all operations
+- ✅ Easy to add middleware (logging, caching, transactions)
+
+#### Object Responsibilities
 - ✅ Input (GraphQL/REST) → Command (direct, clear)
 - ❌ Input → DTO → Command (unnecessary duplication)
 
@@ -1516,16 +1716,31 @@ public function __construct(
 
 ### 9. Testability
 
-**Test without GraphQL:**
+**Test without GraphQL (using Tactician):**
 ```php
-// Direct command usage
+use Joselfonseca\LaravelTactician\CommandBusInterface;
+
+// In test
+$commandBus = app(CommandBusInterface::class);
+
 $command = new CreateProductCommand(
     name: 'Test Product',
     price: 99.99,
     // ...
 );
 
-$result = $handler->handle($command);
+$result = $commandBus->dispatch($command);
+```
+
+**Mock CommandBus for Unit Tests:**
+```php
+$mockBus = Mockery::mock(CommandBusInterface::class);
+$mockBus->shouldReceive('dispatch')
+    ->with(Mockery::type(CreateProductCommand::class))
+    ->andReturn($expectedDTO);
+
+$resolver = new ProductMutationResolver($mockBus);
+$result = $resolver->createProduct($input);
 ```
 
 **Flexibility - Same Command, Different Interface:**
@@ -1535,18 +1750,21 @@ $command = new CreateProductCommand(
     name: $input->name,
     // ...
 );
+$result = $commandBus->dispatch($command);
 
 // REST API (future)
 $command = new CreateProductCommand(
     name: $request->input('name'),
     // ...
 );
+$result = $commandBus->dispatch($command);
 
 // CLI Command (future)
 $command = new CreateProductCommand(
     name: $input->getArgument('name'),
     // ...
 );
+$result = $commandBus->dispatch($command);
 ```
 
 ---
@@ -1576,4 +1794,4 @@ MIT License
 
 ---
 
-**Built with ❤️ using Laravel, DDD, GraphQL, and CQRS**
+**Built with ❤️ using Laravel, DDD, GraphQL, CQRS, and Tactician**

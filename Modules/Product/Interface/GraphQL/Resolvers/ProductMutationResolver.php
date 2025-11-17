@@ -2,14 +2,11 @@
 
 namespace Modules\Product\Interface\GraphQL\Resolvers;
 
+use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Product\Application\Commands\CreateProductCommand;
 use Modules\Product\Application\Commands\DeleteProductCommand;
 use Modules\Product\Application\Commands\UpdateProductCommand;
 use Modules\Product\Application\Commands\UpdateStockCommand;
-use Modules\Product\Application\CommandHandlers\CreateProductHandler;
-use Modules\Product\Application\CommandHandlers\DeleteProductHandler;
-use Modules\Product\Application\CommandHandlers\UpdateProductHandler;
-use Modules\Product\Application\CommandHandlers\UpdateStockHandler;
 use Modules\Product\Application\DTOs\ProductDTO;
 use Modules\Product\Interface\GraphQL\Inputs\CreateProductInput;
 use Modules\Product\Interface\GraphQL\Inputs\UpdateProductInput;
@@ -18,10 +15,7 @@ use TheCodingMachine\GraphQLite\Annotations\Mutation;
 class ProductMutationResolver
 {
     public function __construct(
-        private CreateProductHandler $createProductHandler,
-        private UpdateProductHandler $updateProductHandler,
-        private DeleteProductHandler $deleteProductHandler,
-        private UpdateStockHandler $updateStockHandler
+        private CommandBusInterface $commandBus
     ) {
     }
 
@@ -39,7 +33,7 @@ class ProductMutationResolver
             stock: $input->stock
         );
 
-        return $this->createProductHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 
     /**
@@ -56,7 +50,7 @@ class ProductMutationResolver
             currency: $input->currency
         );
 
-        return $this->updateProductHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 
     /**
@@ -66,7 +60,7 @@ class ProductMutationResolver
     public function deleteProduct(string $id): bool
     {
         $command = new DeleteProductCommand($id);
-        $this->deleteProductHandler->handle($command);
+        $this->commandBus->dispatch($command);
 
         return true;
     }
@@ -78,6 +72,6 @@ class ProductMutationResolver
     public function updateStock(string $id, int $stock): ProductDTO
     {
         $command = new UpdateStockCommand($id, $stock);
-        return $this->updateStockHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 }

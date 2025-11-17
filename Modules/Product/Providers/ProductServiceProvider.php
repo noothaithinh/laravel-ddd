@@ -4,12 +4,19 @@ namespace Modules\Product\Providers;
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Product\Application\CommandHandlers\CreateProductHandler;
 use Modules\Product\Application\CommandHandlers\DeleteProductHandler;
 use Modules\Product\Application\CommandHandlers\UpdateProductHandler;
 use Modules\Product\Application\CommandHandlers\UpdateStockHandler;
+use Modules\Product\Application\Commands\CreateProductCommand;
+use Modules\Product\Application\Commands\DeleteProductCommand;
+use Modules\Product\Application\Commands\UpdateProductCommand;
+use Modules\Product\Application\Commands\UpdateStockCommand;
 use Modules\Product\Application\QueryHandlers\GetAllProductsHandler;
 use Modules\Product\Application\QueryHandlers\GetProductByIdHandler;
+use Modules\Product\Application\Queries\GetAllProductsQuery;
+use Modules\Product\Application\Queries\GetProductByIdQuery;
 use Modules\Product\Domain\Events\ProductCreated;
 use Modules\Product\Domain\Events\ProductDeleted;
 use Modules\Product\Domain\Events\ProductUpdated;
@@ -41,6 +48,19 @@ class ProductServiceProvider extends ServiceProvider
         // Register query handlers
         $this->app->singleton(GetProductByIdHandler::class);
         $this->app->singleton(GetAllProductsHandler::class);
+
+        // Register command handlers with Tactician
+        $this->app->resolving(CommandBusInterface::class, function (CommandBusInterface $bus) {
+            // Command handlers
+            $bus->addHandler(CreateProductCommand::class, CreateProductHandler::class);
+            $bus->addHandler(UpdateProductCommand::class, UpdateProductHandler::class);
+            $bus->addHandler(DeleteProductCommand::class, DeleteProductHandler::class);
+            $bus->addHandler(UpdateStockCommand::class, UpdateStockHandler::class);
+
+            // Query handlers
+            $bus->addHandler(GetProductByIdQuery::class, GetProductByIdHandler::class);
+            $bus->addHandler(GetAllProductsQuery::class, GetAllProductsHandler::class);
+        });
     }
 
     /**

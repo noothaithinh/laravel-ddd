@@ -2,10 +2,9 @@
 
 namespace Modules\Order\Interface\GraphQL\Resolvers;
 
+use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Order\Application\Commands\CreateOrderCommand;
 use Modules\Order\Application\Commands\UpdateOrderStatusCommand;
-use Modules\Order\Application\CommandHandlers\CreateOrderHandler;
-use Modules\Order\Application\CommandHandlers\UpdateOrderStatusHandler;
 use Modules\Order\Application\DTOs\OrderDTO;
 use Modules\Order\Interface\GraphQL\Inputs\CreateOrderInput;
 use Modules\Order\Interface\GraphQL\Inputs\UpdateOrderStatusInput;
@@ -14,8 +13,7 @@ use TheCodingMachine\GraphQLite\Annotations\Mutation;
 class OrderMutationResolver
 {
     public function __construct(
-        private CreateOrderHandler $createOrderHandler,
-        private UpdateOrderStatusHandler $updateOrderStatusHandler
+        private CommandBusInterface $commandBus
     ) {}
 
     #[Mutation]
@@ -41,7 +39,7 @@ class OrderMutationResolver
             country: $input->country
         );
 
-        return $this->createOrderHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 
     #[Mutation]
@@ -52,27 +50,27 @@ class OrderMutationResolver
             status: $input->status
         );
 
-        return $this->updateOrderStatusHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 
     #[Mutation]
     public function confirmOrder(string $orderId): OrderDTO
     {
         $command = new UpdateOrderStatusCommand($orderId, 'confirm');
-        return $this->updateOrderStatusHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 
     #[Mutation]
     public function cancelOrder(string $orderId): OrderDTO
     {
         $command = new UpdateOrderStatusCommand($orderId, 'cancel');
-        return $this->updateOrderStatusHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 
     #[Mutation]
     public function shipOrder(string $orderId): OrderDTO
     {
         $command = new UpdateOrderStatusCommand($orderId, 'ship');
-        return $this->updateOrderStatusHandler->handle($command);
+        return $this->commandBus->dispatch($command);
     }
 }
