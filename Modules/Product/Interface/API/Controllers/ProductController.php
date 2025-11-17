@@ -2,9 +2,10 @@
 
 namespace Modules\Product\Interface\API\Controllers;
 
+use App\Contracts\CommandBus;
+use App\Contracts\QueryBus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
-use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Product\Application\Commands\CreateProductCommand;
 use Modules\Product\Application\Commands\DeleteProductCommand;
 use Modules\Product\Application\Commands\UpdateProductCommand;
@@ -19,7 +20,8 @@ use Modules\Product\Interface\API\Resources\ProductResource;
 class ProductController extends Controller
 {
     public function __construct(
-        private CommandBusInterface $commandBus
+        private CommandBus $commandBus,
+        private QueryBus $queryBus
     ) {
     }
 
@@ -32,7 +34,7 @@ class ProductController extends Controller
         $perPage = request()->input('per_page', 15);
 
         $query = new GetAllProductsQuery((int)$page, (int)$perPage);
-        $productsDTO = $this->commandBus->dispatch($query);
+        $productsDTO = $this->queryBus->dispatch($query);
 
         return response()->json([
             'data' => ProductResource::collection($productsDTO),
@@ -49,7 +51,7 @@ class ProductController extends Controller
     public function show(string $id): JsonResponse
     {
         $query = new GetProductByIdQuery($id);
-        $productDTO = $this->commandBus->dispatch($query);
+        $productDTO = $this->queryBus->dispatch($query);
 
         if (!$productDTO) {
             return response()->json([

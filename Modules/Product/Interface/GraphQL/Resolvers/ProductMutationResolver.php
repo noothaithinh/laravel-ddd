@@ -2,7 +2,7 @@
 
 namespace Modules\Product\Interface\GraphQL\Resolvers;
 
-use Joselfonseca\LaravelTactician\CommandBusInterface;
+use App\Contracts\CommandBus;
 use Modules\Product\Application\Commands\CreateProductCommand;
 use Modules\Product\Application\Commands\DeleteProductCommand;
 use Modules\Product\Application\Commands\UpdateProductCommand;
@@ -15,7 +15,7 @@ use TheCodingMachine\GraphQLite\Annotations\Mutation;
 class ProductMutationResolver
 {
     public function __construct(
-        private CommandBusInterface $commandBus
+        private CommandBus $commandBus
     ) {
     }
 

@@ -2,9 +2,10 @@
 
 namespace Modules\Order\Interface\API\Controllers;
 
+use App\Contracts\CommandBus;
+use App\Contracts\QueryBus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
-use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Order\Application\Commands\CreateOrderCommand;
 use Modules\Order\Application\Commands\UpdateOrderStatusCommand;
 use Modules\Order\Application\Queries\GetOrderByIdQuery;
@@ -16,7 +17,8 @@ use Modules\Order\Interface\API\Resources\OrderResource;
 class OrderController extends Controller
 {
     public function __construct(
-        private CommandBusInterface $commandBus
+        private CommandBus $commandBus,
+        private QueryBus $queryBus
     ) {}
 
     /**
@@ -25,7 +27,7 @@ class OrderController extends Controller
     public function index(string $customerId): JsonResponse
     {
         $query = new GetOrdersByCustomerQuery($customerId);
-        $orders = $this->commandBus->dispatch($query);
+        $orders = $this->queryBus->dispatch($query);
 
         return response()->json([
             'data' => OrderResource::collection(collect($orders)),
@@ -41,7 +43,7 @@ class OrderController extends Controller
     public function show(string $id): JsonResponse
     {
         $query = new GetOrderByIdQuery($id);
-        $order = $this->commandBus->dispatch($query);
+        $order = $this->queryBus->dispatch($query);
 
         if (!$order) {
             return response()->json([

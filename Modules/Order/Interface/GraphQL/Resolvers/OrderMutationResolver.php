@@ -2,7 +2,7 @@
 
 namespace Modules\Order\Interface\GraphQL\Resolvers;
 
-use Joselfonseca\LaravelTactician\CommandBusInterface;
+use App\Contracts\CommandBus;
 use Modules\Order\Application\Commands\CreateOrderCommand;
 use Modules\Order\Application\Commands\UpdateOrderStatusCommand;
 use Modules\Order\Application\DTOs\OrderDTO;
@@ -13,7 +13,7 @@ use TheCodingMachine\GraphQLite\Annotations\Mutation;
 class OrderMutationResolver
 {
     public function __construct(
-        private CommandBusInterface $commandBus
+        private CommandBus $commandBus
     ) {}
 
     #[Mutation]
