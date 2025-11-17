@@ -2,88 +2,76 @@
 
 namespace Modules\Product\Interface\GraphQL\Types;
 
+use Modules\Product\Application\DTOs\ProductDTO;
 use TheCodingMachine\GraphQLite\Annotations\Field;
 use TheCodingMachine\GraphQLite\Annotations\Type;
 
-#[Type(name:"Product")]
+#[Type(class: ProductDTO::class, name: "Product")]
 class ProductType
 {
-    public function __construct(
-        private string $id,
-        private string $name,
-        private ?string $description,
-        private float $price,
-        private string $currency,
-        private int $stock,
-        private bool $isActive,
-        private string $createdAt,
-        private string $updatedAt
-    ) {
+    #[Field]
+    public function id(ProductDTO $product): string
+    {
+        return $product->id;
     }
 
     #[Field]
-    public function getId(): string
+    public function name(ProductDTO $product): string
     {
-        return $this->id;
+        return $product->name;
     }
 
     #[Field]
-    public function getName(): string
+    public function description(ProductDTO $product): ?string
     {
-        return $this->name;
+        return $product->description;
     }
 
     #[Field]
-    public function getDescription(): ?string
+    public function price(ProductDTO $product): float
     {
-        return $this->description;
+        return $product->price;
     }
 
     #[Field]
-    public function getPrice(): float
+    public function currency(ProductDTO $product): string
     {
-        return $this->price;
+        return $product->currency;
     }
 
     #[Field]
-    public function getCurrency(): string
+    public function stock(ProductDTO $product): int
     {
-        return $this->currency;
+        return $product->stock;
     }
 
     #[Field]
-    public function getStock(): int
+    public function isActive(ProductDTO $product): bool
     {
-        return $this->stock;
+        return $product->isActive;
     }
 
     #[Field]
-    public function getIsActive(): bool
+    public function createdAt(ProductDTO $product): string
     {
-        return $this->isActive;
+        return $product->createdAt;
     }
 
     #[Field]
-    public function getCreatedAt(): string
+    public function updatedAt(ProductDTO $product): string
     {
-        return $this->createdAt;
+        return $product->updatedAt;
     }
 
     #[Field]
-    public function getUpdatedAt(): string
+    public function formattedPrice(ProductDTO $product): string
     {
-        return $this->updatedAt;
+        return sprintf('%s %.2f', $product->currency, $product->price);
     }
 
-    #[Field(name: "formattedPrice")]
-    public function getFormattedPrice(): string
+    #[Field]
+    public function isInStock(ProductDTO $product): bool
     {
-        return sprintf('%s %.2f', $this->currency, $this->price);
-    }
-
-    #[Field(name: "isInStock")]
-    public function isInStock(): bool
-    {
-        return $this->stock > 0;
+        return $product->stock > 0;
     }
 }

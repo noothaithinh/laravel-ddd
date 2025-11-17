@@ -2,11 +2,11 @@
 
 namespace Modules\Product\Interface\GraphQL\Resolvers;
 
+use Modules\Product\Application\DTOs\ProductDTO;
 use Modules\Product\Application\QueryHandlers\GetAllProductsHandler;
 use Modules\Product\Application\QueryHandlers\GetProductByIdHandler;
 use Modules\Product\Application\Queries\GetAllProductsQuery;
 use Modules\Product\Application\Queries\GetProductByIdQuery;
-use Modules\Product\Interface\GraphQL\Types\ProductType;
 use TheCodingMachine\GraphQLite\Annotations\Query;
 
 class ProductQueryResolver
@@ -21,51 +21,21 @@ class ProductQueryResolver
      * Get a product by ID
      */
     #[Query(name: 'product')]
-    public function getProduct(string $id): ?ProductType
+    public function getProduct(string $id): ?ProductDTO
     {
         $query = new GetProductByIdQuery($id);
-        $productDTO = $this->getProductByIdHandler->handle($query);
-
-        if (!$productDTO) {
-            return null;
-        }
-
-        return new ProductType(
-            id: $productDTO->id,
-            name: $productDTO->name,
-            description: $productDTO->description,
-            price: $productDTO->price,
-            currency: $productDTO->currency,
-            stock: $productDTO->stock,
-            isActive: $productDTO->isActive,
-            createdAt: $productDTO->createdAt,
-            updatedAt: $productDTO->updatedAt
-        );
+        return $this->getProductByIdHandler->handle($query);
     }
 
     /**
      * Get all products with pagination
      *
-     * @return ProductType[]
+     * @return ProductDTO[]
      */
     #[Query(name: 'products')]
     public function getProducts(int $page = 1, int $perPage = 15): array
     {
         $query = new GetAllProductsQuery($page, $perPage);
-        $productsDTO = $this->getAllProductsHandler->handle($query);
-
-        return array_map(function ($productDTO) {
-            return new ProductType(
-                id: $productDTO->id,
-                name: $productDTO->name,
-                description: $productDTO->description,
-                price: $productDTO->price,
-                currency: $productDTO->currency,
-                stock: $productDTO->stock,
-                isActive: $productDTO->isActive,
-                createdAt: $productDTO->createdAt,
-                updatedAt: $productDTO->updatedAt
-            );
-        }, $productsDTO);
+        return $this->getAllProductsHandler->handle($query);
     }
 }

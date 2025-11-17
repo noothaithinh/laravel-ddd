@@ -10,9 +10,9 @@ use Modules\Product\Application\CommandHandlers\CreateProductHandler;
 use Modules\Product\Application\CommandHandlers\DeleteProductHandler;
 use Modules\Product\Application\CommandHandlers\UpdateProductHandler;
 use Modules\Product\Application\CommandHandlers\UpdateStockHandler;
+use Modules\Product\Application\DTOs\ProductDTO;
 use Modules\Product\Interface\GraphQL\Inputs\CreateProductInput;
 use Modules\Product\Interface\GraphQL\Inputs\UpdateProductInput;
-use Modules\Product\Interface\GraphQL\Types\ProductType;
 use TheCodingMachine\GraphQLite\Annotations\Mutation;
 
 class ProductMutationResolver
@@ -29,9 +29,8 @@ class ProductMutationResolver
      * Create a new product
      */
     #[Mutation(name: 'createProduct')]
-    public function createProduct(CreateProductInput $input): ProductType
+    public function createProduct(CreateProductInput $input): ProductDTO
     {
-        // Convert GraphQL Input directly to Command
         $command = new CreateProductCommand(
             name: $input->name,
             description: $input->description,
@@ -40,28 +39,15 @@ class ProductMutationResolver
             stock: $input->stock
         );
 
-        $productDTO = $this->createProductHandler->handle($command);
-
-        return new ProductType(
-            id: $productDTO->id,
-            name: $productDTO->name,
-            description: $productDTO->description,
-            price: $productDTO->price,
-            currency: $productDTO->currency,
-            stock: $productDTO->stock,
-            isActive: $productDTO->isActive,
-            createdAt: $productDTO->createdAt,
-            updatedAt: $productDTO->updatedAt
-        );
+        return $this->createProductHandler->handle($command);
     }
 
     /**
      * Update an existing product
      */
     #[Mutation(name: 'updateProduct')]
-    public function updateProduct(UpdateProductInput $input): ProductType
+    public function updateProduct(UpdateProductInput $input): ProductDTO
     {
-        // Convert GraphQL Input directly to Command
         $command = new UpdateProductCommand(
             id: $input->id,
             name: $input->name,
@@ -70,19 +56,7 @@ class ProductMutationResolver
             currency: $input->currency
         );
 
-        $productDTO = $this->updateProductHandler->handle($command);
-
-        return new ProductType(
-            id: $productDTO->id,
-            name: $productDTO->name,
-            description: $productDTO->description,
-            price: $productDTO->price,
-            currency: $productDTO->currency,
-            stock: $productDTO->stock,
-            isActive: $productDTO->isActive,
-            createdAt: $productDTO->createdAt,
-            updatedAt: $productDTO->updatedAt
-        );
+        return $this->updateProductHandler->handle($command);
     }
 
     /**
@@ -101,21 +75,9 @@ class ProductMutationResolver
      * Update product stock
      */
     #[Mutation(name: 'updateProductStock')]
-    public function updateStock(string $id, int $stock): ProductType
+    public function updateStock(string $id, int $stock): ProductDTO
     {
         $command = new UpdateStockCommand($id, $stock);
-        $productDTO = $this->updateStockHandler->handle($command);
-
-        return new ProductType(
-            id: $productDTO->id,
-            name: $productDTO->name,
-            description: $productDTO->description,
-            price: $productDTO->price,
-            currency: $productDTO->currency,
-            stock: $productDTO->stock,
-            isActive: $productDTO->isActive,
-            createdAt: $productDTO->createdAt,
-            updatedAt: $productDTO->updatedAt
-        );
+        return $this->updateStockHandler->handle($command);
     }
 }
