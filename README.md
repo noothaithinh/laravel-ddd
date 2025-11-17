@@ -111,42 +111,42 @@ This project demonstrates a clean, scalable architecture for building modern Lar
                │                             │
                ▼                             ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                        Domain Layer                              │
-│  ┌────────────────────────────────────────────────────────┐    │
+│                        Domain Layer                             │
+│  ┌─────────────────────────────────────────────────────────┐    │
 │  │              Product Aggregate (Root)                   │    │
-│  │  ┌──────────────────────────────────────────────┐     │    │
-│  │  │ Business Rules & Invariants                   │     │    │
-│  │  │ - create(), updateDetails(), updateStock()    │     │    │
-│  │  │ - increaseStock(), decreaseStock()            │     │    │
-│  │  │ - activate(), deactivate(), delete()          │     │    │
-│  │  └──────────────────────────────────────────────┘     │    │
+│  │  ┌───────────────────────────────────────────────┐      │    │
+│  │  │ Business Rules & Invariants                   │      │    │
+│  │  │ - create(), updateDetails(), updateStock()    │      │    │
+│  │  │ - increaseStock(), decreaseStock()            │      │    │
+│  │  │ - activate(), deactivate(), delete()          │      │    │
+│  │  └───────────────────────────────────────────────┘      │    │
 │  │                                                         │    │
-│  │  Value Objects:                                        │    │
-│  │  ┌──────────┐ ┌─────────────┐ ┌──────┐              │    │
-│  │  │ProductId │ │ProductName  │ │Money │              │    │
-│  │  └──────────┘ └─────────────┘ └──────┘              │    │
+│  │  Value Objects:                                         │    │
+│  │  ┌──────────┐ ┌─────────────┐ ┌──────┐                  │    │
+│  │  │ProductId │ │ProductName  │ │Money │                  │    │
+│  │  └──────────┘ └─────────────┘ └──────┘                  │    │
 │  │                                                         │    │
-│  │  Domain Events:                                        │    │
-│  │  [ProductCreated] [ProductUpdated] [ProductDeleted]   │    │
-│  └────────────────────────────────────────────────────────┘    │
-│                                                                  │
+│  │  Domain Events:                                         │    │
+│  │  [ProductCreated] [ProductUpdated] [ProductDeleted]     │    │
+│  └─────────────────────────────────────────────────────────┘    │
+│                                                                 │
 │  Repository Interface: ProductRepositoryInterface               │
-└─────────────────────────┬────────────────────────────────────────┘
+└─────────────────────────┬───────────────────────────────────────┘
                           │
                           ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                    Infrastructure Layer                          │
-│  ┌──────────────────────────────────────────────────────┐      │
+│                    Infrastructure Layer                         │
+│  ┌───────────────────────────────────────────────────────┐      │
 │  │           EloquentProductRepository                   │      │
-│  │  (Repository Interface Implementation)               │      │
-│  └────────────────────┬─────────────────────────────────┘      │
-│                       │                                          │
-│                       ▼                                          │
-│  ┌──────────────────────────────────────────────────────┐      │
+│  │  (Repository Interface Implementation)                │      │
+│  └────────────────────┬──────────────────────────────────┘      │
+│                       │                                         │
+│                       ▼                                         │
+│  ┌───────────────────────────────────────────────────────┐      │
 │  │              ProductModel (Eloquent)                  │      │
 │  │                  (Database)                           │      │
-│  └──────────────────────────────────────────────────────┘      │
-│                                                                  │
+│  └───────────────────────────────────────────────────────┘      │
+│                                                                 │
 │  Event Handlers:                                                │
 │  [ProductCreatedHandler] [ProductUpdatedHandler]                │
 └─────────────────────────────────────────────────────────────────┘
@@ -263,78 +263,78 @@ Modules/Product/
 ### 1. Domain Layer (Business Logic)
 
 ```
-┌─────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────┐
 │                      Domain Layer                            │
 │                   (Business Logic Core)                      │
-├─────────────────────────────────────────────────────────────┤
+├──────────────────────────────────────────────────────────────┤
 │                                                              │
-│  ┌────────────────────────────────────────────────────┐    │
-│  │         Product Aggregate (Root Entity)            │    │
-│  ├────────────────────────────────────────────────────┤    │
-│  │                                                     │    │
-│  │  State:                                            │    │
-│  │  - ProductId id                                    │    │
-│  │  - ProductName name                                │    │
-│  │  - ProductDescription description                  │    │
-│  │  - Money price                                     │    │
-│  │  - int stock                                       │    │
-│  │  - bool isActive                                   │    │
-│  │  - DateTimeImmutable createdAt/updatedAt           │    │
-│  │                                                     │    │
-│  │  Behaviors:                                        │    │
-│  │  + create()                                        │    │
-│  │  + updateDetails()                                 │    │
-│  │  + updateStock()                                   │    │
-│  │  + increaseStock()                                 │    │
-│  │  + decreaseStock()                                 │    │
-│  │  + activate()                                      │    │
-│  │  + deactivate()                                    │    │
-│  │  + delete()                                        │    │
-│  │                                                     │    │
-│  │  Invariants Enforced:                              │    │
-│  │  ✓ Stock cannot be negative                       │    │
-│  │  ✓ Price must be positive                         │    │
-│  │  ✓ Name must be 3-255 characters                  │    │
-│  └────────────────────────────────────────────────────┘    │
+│  ┌────────────────────────────────────────────────────┐      │
+│  │         Product Aggregate (Root Entity)            │      │
+│  ├────────────────────────────────────────────────────┤      │
+│  │                                                    │      │
+│  │  State:                                            │      │
+│  │  - ProductId id                                    │      │
+│  │  - ProductName name                                │      │
+│  │  - ProductDescription description                  │      │
+│  │  - Money price                                     │      │
+│  │  - int stock                                       │      │
+│  │  - bool isActive                                   │      │
+│  │  - DateTimeImmutable createdAt/updatedAt           │      │
+│  │                                                    │      │
+│  │  Behaviors:                                        │      │
+│  │  + create()                                        │      │
+│  │  + updateDetails()                                 │      │
+│  │  + updateStock()                                   │      │
+│  │  + increaseStock()                                 │      │
+│  │  + decreaseStock()                                 │      │
+│  │  + activate()                                      │      │
+│  │  + deactivate()                                    │      │
+│  │  + delete()                                        │      │
+│  │                                                    │      │
+│  │  Invariants Enforced:                              │      │
+│  │  ✓ Stock cannot be negative                        │      │
+│  │  ✓ Price must be positive                          │      │
+│  │  ✓ Name must be 3-255 characters                   │      │
+│  └────────────────────────────────────────────────────┘      │
 │                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
-│  │            Value Objects                          │      │
-│  ├──────────────────────────────────────────────────┤      │
-│  │                                                   │      │
-│  │  ProductId (UUID)                                │      │
-│  │  ├─ Immutable                                    │      │
-│  │  └─ Unique identifier                            │      │
-│  │                                                   │      │
-│  │  ProductName (string)                            │      │
-│  │  ├─ Min: 3 chars                                 │      │
-│  │  └─ Max: 255 chars                               │      │
-│  │                                                   │      │
-│  │  ProductDescription (string)                     │      │
-│  │  └─ Max: 5000 chars                              │      │
-│  │                                                   │      │
-│  │  Money (amount + currency)                       │      │
-│  │  ├─ Amount >= 0                                  │      │
-│  │  ├─ Currency validation                          │      │
-│  │  └─ Math operations                              │      │
-│  └──────────────────────────────────────────────────┘      │
+│  ┌───────────────────────────────────────────────────┐       │
+│  │            Value Objects                          │       │
+│  ├───────────────────────────────────────────────────┤       │
+│  │                                                   │       │
+│  │  ProductId (UUID)                                 │       │
+│  │  ├─ Immutable                                     │       │
+│  │  └─ Unique identifier                             │       │
+│  │                                                   │       │
+│  │  ProductName (string)                             │       │
+│  │  ├─ Min: 3 chars                                  │       │
+│  │  └─ Max: 255 chars                                │       │
+│  │                                                   │       │
+│  │  ProductDescription (string)                      │       │
+│  │  └─ Max: 5000 chars                               │       │
+│  │                                                   │       │
+│  │  Money (amount + currency)                        │       │
+│  │  ├─ Amount >= 0                                   │       │
+│  │  ├─ Currency validation                           │       │
+│  │  └─ Math operations                               │       │
+│  └───────────────────────────────────────────────────┘       │
 │                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
-│  │            Domain Events                          │      │
-│  ├──────────────────────────────────────────────────┤      │
-│  │  • ProductCreated                                │      │
-│  │  • ProductUpdated                                │      │
-│  │  • ProductDeleted                                │      │
-│  └──────────────────────────────────────────────────┘      │
+│  ┌───────────────────────────────────────────────────┐       │
+│  │            Domain Events                          │       │
+│  ├───────────────────────────────────────────────────┤       │
+│  │  • ProductCreated                                 │       │
+│  │  • ProductUpdated                                 │       │
+│  │  • ProductDeleted                                 │       │
+│  └───────────────────────────────────────────────────┘       │
 │                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
-│  │         Repository Interface                      │      │
-│  ├──────────────────────────────────────────────────┤      │
-│  │  + save(Product)                                 │      │
-│  │  + findById(ProductId): ?Product                 │      │
-│  │  + findAll(page, perPage): Product[]             │      │
-│  │  + delete(ProductId)                             │      │
-│  │  + exists(ProductId): bool                       │      │
-│  └──────────────────────────────────────────────────┘      │
+│  ┌───────────────────────────────────────────────────┐       │
+│  │         Repository Interface                      │       │
+│  ├───────────────────────────────────────────────────┤       │
+│  │  + save(Product)                                  │       │
+│  │  + findById(ProductId): ?Product                  │       │
+│  │  + findAll(page, perPage): Product[]              │       │
+│  │  + delete(ProductId)                              │       │
+│  │  + exists(ProductId): bool                        │       │
+│  └───────────────────────────────────────────────────┘       │
 │                                                              │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -342,49 +342,49 @@ Modules/Product/
 ### 2. Application Layer (CQRS)
 
 ```
-┌─────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────┐
 │                    Application Layer                         │
 │              (Use Cases - CQRS Pattern)                      │
-├─────────────────────────────────────────────────────────────┤
+├──────────────────────────────────────────────────────────────┤
 │                                                              │
-│  ┌─────────────────────┐      ┌──────────────────────┐     │
-│  │   Commands (Write)  │      │   Queries (Read)     │     │
-│  ├─────────────────────┐      ├──────────────────────┤     │
-│  │                     │      │                      │     │
-│  │ CreateProduct       │      │ GetProductById       │     │
-│  │ UpdateProduct       │      │ GetAllProducts       │     │
-│  │ DeleteProduct       │      │                      │     │
-│  │ UpdateStock         │      │                      │     │
-│  │                     │      │                      │     │
-│  └──────────┬──────────┘      └──────────┬───────────┘     │
+│  ┌─────────────────────┐      ┌──────────────────────┐       │
+│  │   Commands (Write)  │      │   Queries (Read)     │       │
+│  ├─────────────────────┐      ├──────────────────────┤       │
+│  │                     │      │                      │       │
+│  │ CreateProduct       │      │ GetProductById       │       │
+│  │ UpdateProduct       │      │ GetAllProducts       │       │
+│  │ DeleteProduct       │      │                      │       │
+│  │ UpdateStock         │      │                      │       │
+│  │                     │      │                      │       │
+│  └──────────┬──────────┘      └──────────┬───────────┘       │
 │             │                             │                  │
 │             ▼                             ▼                  │
-│  ┌─────────────────────┐      ┌──────────────────────┐     │
-│  │  Command Handlers   │      │   Query Handlers     │     │
-│  │ (CommandHandlers/)  │      │  (QueryHandlers/)    │     │
-│  ├─────────────────────┤      ├──────────────────────┤     │
-│  │                     │      │                      │     │
-│  │ • Uses Repository   │      │ • Uses Repository    │     │
-│  │ • Modifies Domain   │      │ • Returns DTOs       │     │
-│  │ • Dispatches Events │      │ • No side effects    │     │
-│  │ • Returns DTOs      │      │                      │     │
-│  │                     │      │                      │     │
-│  └─────────────────────┘      └──────────────────────┘     │
+│  ┌─────────────────────┐      ┌──────────────────────┐       │
+│  │  Command Handlers   │      │   Query Handlers     │       │
+│  │ (CommandHandlers/)  │      │  (QueryHandlers/)    │       │
+│  ├─────────────────────┤      ├──────────────────────┤       │
+│  │                     │      │                      │       │
+│  │ • Uses Repository   │      │ • Uses Repository    │       │
+│  │ • Modifies Domain   │      │ • Returns DTOs       │       │
+│  │ • Dispatches Events │      │ • No side effects    │       │
+│  │ • Returns DTOs      │      │                      │       │
+│  │                     │      │                      │       │
+│  └─────────────────────┘      └──────────────────────┘       │
 │                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
-│  │           Data Transfer Objects (DTOs)            │      │
-│  ├──────────────────────────────────────────────────┤      │
-│  │  ProductDTO                                      │      │
-│  │  ├─ id                                           │      │
-│  │  ├─ name                                         │      │
-│  │  ├─ description                                  │      │
-│  │  ├─ price                                        │      │
-│  │  ├─ currency                                     │      │
-│  │  ├─ stock                                        │      │
-│  │  ├─ isActive                                     │      │
-│  │  ├─ createdAt                                    │      │
-│  │  └─ updatedAt                                    │      │
-│  └──────────────────────────────────────────────────┘      │
+│  ┌──────────────────────────────────────────────────┐        │
+│  │           Data Transfer Objects (DTOs)           │        │
+│  ├──────────────────────────────────────────────────┤        │
+│  │  ProductDTO                                      │        │
+│  │  ├─ id                                           │        │
+│  │  ├─ name                                         │        │
+│  │  ├─ description                                  │        │
+│  │  ├─ price                                        │        │
+│  │  ├─ currency                                     │        │
+│  │  ├─ stock                                        │        │
+│  │  ├─ isActive                                     │        │
+│  │  ├─ createdAt                                    │        │
+│  │  └─ updatedAt                                    │        │
+│  └──────────────────────────────────────────────────┘        │
 │                                                              │
 └──────────────────────────────────────────────────────────────┘
 
@@ -399,154 +399,154 @@ CQRS Benefits:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                  Infrastructure Layer                        │
-│               (Technical Implementation)                     │
+│                  Infrastructure Layer                       │
+│               (Technical Implementation)                    │
 ├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
+│                                                             │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │      EloquentProductRepository                    │      │
 │  │  (implements ProductRepositoryInterface)          │      │
-│  ├──────────────────────────────────────────────────┤      │
+│  ├───────────────────────────────────────────────────┤      │
 │  │                                                   │      │
-│  │  Responsibilities:                               │      │
-│  │  • Domain ↔ Database mapping                     │      │
-│  │  • CRUD operations                               │      │
-│  │  • Aggregate reconstitution                      │      │
+│  │  Responsibilities:                                │      │
+│  │  • Domain ↔ Database mapping                      │      │
+│  │  • CRUD operations                                │      │
+│  │  • Aggregate reconstitution                       │      │
 │  │                                                   │      │
-│  │  Methods:                                        │      │
-│  │  + save(Product): void                           │      │
-│  │  + findById(ProductId): ?Product                 │      │
-│  │  + findAll(page, perPage): Product[]             │      │
-│  │  + delete(ProductId): void                       │      │
-│  │  + toDomain(ProductModel): Product               │      │
+│  │  Methods:                                         │      │
+│  │  + save(Product): void                            │      │
+│  │  + findById(ProductId): ?Product                  │      │
+│  │  + findAll(page, perPage): Product[]              │      │
+│  │  + delete(ProductId): void                        │      │
+│  │  + toDomain(ProductModel): Product                │      │
 │  │                                                   │      │
-│  └───────────────────┬──────────────────────────────┘      │
-│                      │                                       │
-│                      ▼                                       │
-│  ┌──────────────────────────────────────────────────┐      │
+│  └───────────────────┬───────────────────────────────┘      │
+│                      │                                      │
+│                      ▼                                      │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │           ProductModel (Eloquent)                 │      │
-│  ├──────────────────────────────────────────────────┤      │
+│  ├───────────────────────────────────────────────────┤      │
 │  │                                                   │      │
-│  │  Table: products                                 │      │
+│  │  Table: products                                  │      │
 │  │                                                   │      │
-│  │  Columns:                                        │      │
-│  │  • id (UUID, PK)                                 │      │
-│  │  • name (string)                                 │      │
-│  │  • description (text, nullable)                  │      │
-│  │  • price (decimal)                               │      │
-│  │  • currency (string)                             │      │
-│  │  • stock (integer)                               │      │
-│  │  • is_active (boolean)                           │      │
-│  │  • created_at (timestamp)                        │      │
-│  │  • updated_at (timestamp)                        │      │
+│  │  Columns:                                         │      │
+│  │  • id (UUID, PK)                                  │      │
+│  │  • name (string)                                  │      │
+│  │  • description (text, nullable)                   │      │
+│  │  • price (decimal)                                │      │
+│  │  • currency (string)                              │      │
+│  │  • stock (integer)                                │      │
+│  │  • is_active (boolean)                            │      │
+│  │  • created_at (timestamp)                         │      │
+│  │  • updated_at (timestamp)                         │      │
 │  │                                                   │      │
-│  └──────────────────────────────────────────────────┘      │
-│                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
+│  └───────────────────────────────────────────────────┘      │
+│                                                             │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │            Event Handlers                         │      │
-│  ├──────────────────────────────────────────────────┤      │
+│  ├───────────────────────────────────────────────────┤      │
 │  │                                                   │      │
-│  │  ProductCreatedEventHandler                      │      │
-│  │  ├─ Logging                                      │      │
-│  │  ├─ Notifications                                │      │
-│  │  └─ External sync                                │      │
+│  │  ProductCreatedEventHandler                       │      │
+│  │  ├─ Logging                                       │      │
+│  │  ├─ Notifications                                 │      │
+│  │  └─ External sync                                 │      │
 │  │                                                   │      │
-│  │  ProductUpdatedEventHandler                      │      │
-│  │  ├─ Cache invalidation                           │      │
-│  │  └─ Search index update                          │      │
+│  │  ProductUpdatedEventHandler                       │      │
+│  │  ├─ Cache invalidation                            │      │
+│  │  └─ Search index update                           │      │
 │  │                                                   │      │
-│  │  ProductDeletedEventHandler                      │      │
-│  │  ├─ Cleanup                                      │      │
-│  │  └─ Archive                                      │      │
+│  │  ProductDeletedEventHandler                       │      │
+│  │  ├─ Cleanup                                       │      │
+│  │  └─ Archive                                       │      │
 │  │                                                   │      │
-│  └──────────────────────────────────────────────────┘      │
-│                                                              │
-└──────────────────────────────────────────────────────────────┘
+│  └───────────────────────────────────────────────────┘      │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ### 4. GraphQL Layer (Decorator Pattern)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      GraphQL Layer                           │
-│                   (API Interface)                            │
+│                      GraphQL Layer                          │
+│                   (API Interface)                           │
 ├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
+│                                                             │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │              ProductType                          │      │
-│  │    (GraphQL Output Type - Decorator Pattern)     │      │
-│  ├──────────────────────────────────────────────────┤      │
+│  │    (GraphQL Output Type - Decorator Pattern)      │      │
+│  ├───────────────────────────────────────────────────┤      │
 │  │                                                   │      │
-│  │  #[Type(class: ProductDTO::class, name:"Product")]│     │
+│  │  #[Type(class: ProductDTO::class, name:"Product")]│      │
 │  │                                                   │      │
-│  │  Field Methods (receive DTO parameter):          │      │
-│  │  • id(ProductDTO): ID!                           │      │
-│  │  • name(ProductDTO): String!                     │      │
-│  │  • description(ProductDTO): String               │      │
-│  │  • price(ProductDTO): Float!                     │      │
-│  │  • currency(ProductDTO): String!                 │      │
-│  │  • stock(ProductDTO): Int!                       │      │
-│  │  • isActive(ProductDTO): Boolean! → "active"     │      │
-│  │  • createdAt(ProductDTO): String!                │      │
-│  │  • updatedAt(ProductDTO): String!                │      │
-│  │  • formattedPrice(ProductDTO): String! (computed)│      │
-│  │  • isInStock(ProductDTO): Boolean! → "inStock"   │      │
+│  │  Field Methods (receive DTO parameter):           │      │
+│  │  • id(ProductDTO): ID!                            │      │
+│  │  • name(ProductDTO): String!                      │      │
+│  │  • description(ProductDTO): String                │      │
+│  │  • price(ProductDTO): Float!                      │      │
+│  │  • currency(ProductDTO): String!                  │      │
+│  │  • stock(ProductDTO): Int!                        │      │
+│  │  • isActive(ProductDTO): Boolean! → "active"      │      │
+│  │  • createdAt(ProductDTO): String!                 │      │
+│  │  • updatedAt(ProductDTO): String!                 │      │
+│  │  • formattedPrice(ProductDTO): String! (computed) │      │
+│  │  • isInStock(ProductDTO): Boolean! → "inStock"    │      │
 │  │                                                   │      │
-│  │  Note: GraphQLite removes "is" prefix from       │      │
-│  │        boolean method names in the GraphQL schema│      │
-│  └──────────────────────────────────────────────────┘      │
-│                                                              │
-│  ┌─────────────────────┐  ┌──────────────────────┐        │
-│  │   Input Types       │  │   Input Types        │        │
-│  ├─────────────────────┤  ├──────────────────────┤        │
-│  │CreateProductInput   │  │UpdateProductInput    │        │
-│  │  • name             │  │  • id                │        │
-│  │  • description      │  │  • name              │        │
-│  │  • price            │  │  • description       │        │
-│  │  • currency         │  │  • price             │        │
-│  │  • stock            │  │  • currency          │        │
-│  └─────────────────────┘  └──────────────────────┘        │
-│                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
+│  │  Note: GraphQLite removes "is" prefix from        │      │
+│  │        boolean method names in the GraphQL schema │      │
+│  └───────────────────────────────────────────────────┘      │
+│                                                             │
+│  ┌─────────────────────┐  ┌──────────────────────┐          │
+│  │   Input Types       │  │   Input Types        │          │
+│  ├─────────────────────┤  ├──────────────────────┤          │
+│  │CreateProductInput   │  │UpdateProductInput    │          │
+│  │  • name             │  │  • id                │          │
+│  │  • description      │  │  • name              │          │
+│  │  • price            │  │  • description       │          │
+│  │  • currency         │  │  • price             │          │
+│  │  • stock            │  │  • currency          │          │
+│  └─────────────────────┘  └──────────────────────┘          │
+│                                                             │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │        ProductQueryResolver                       │      │
 │  │           (Read Operations)                       │      │
-│  ├──────────────────────────────────────────────────┤      │
+│  ├───────────────────────────────────────────────────┤      │
 │  │                                                   │      │
-│  │  Queries:                                        │      │
-│  │  • product(id: ID!): ProductType                 │      │
-│  │  • products(page: Int, perPage: Int):            │      │
-│  │      [ProductType!]!                             │      │
+│  │  Queries:                                         │      │
+│  │  • product(id: ID!): ProductType                  │      │
+│  │  • products(page: Int, perPage: Int):             │      │
+│  │      [ProductType!]!                              │      │
 │  │                                                   │      │
-│  │  Implementation (simplified):                    │      │
-│  │    return $productDTO; // Auto-decorated!        │      │
+│  │  Implementation (simplified):                     │      │
+│  │    return $productDTO; // Auto-decorated!         │      │
 │  │                                                   │      │
-│  │  Flow:                                           │      │
-│  │  GraphQL Request → Query → Handler → DTO →      │      │
-│  │  GraphQLite auto-decoration → ProductType        │      │
+│  │  Flow:                                            │      │
+│  │  GraphQL Request → Query → Handler → DTO →        │      │
+│  │  GraphQLite auto-decoration → ProductType         │      │
 │  │                                                   │      │
-│  └──────────────────────────────────────────────────┘      │
-│                                                              │
-│  ┌──────────────────────────────────────────────────┐      │
-│  │       ProductMutationResolver                    │      │
-│  │          (Write Operations)                      │      │
-│  ├──────────────────────────────────────────────────┤      │
-│  │                                                  │      │
-│  │  Mutations:                                      │      │
-│  │  • createProduct(input): ProductType             │      │
-│  │  • updateProduct(input): ProductType             │      │
-│  │  • deleteProduct(id: ID!): Boolean               │      │
-│  │  • updateProductStock(id, stock): ProductType    │      │
-│  │                                                  │      │
-│  │  Implementation (simplified):                    │      │
-│  │    return $productDTO; // Auto-decorated!        │      │
-│  │                                                  │      │
-│  │  Flow:                                           │      │
-│  │  GraphQL Request → Command → Handler → DTO →     │      │
-│  │  GraphQLite auto-decoration → ProductType        │      │
-│  │                                                  │      │
-│  └──────────────────────────────────────────────────┘      │
-│                                                            │
-└──────────────────────────────────────────────────────────────┘
+│  └───────────────────────────────────────────────────┘      │
+│                                                             │
+│  ┌──────────────────────────────────────────────────┐       │
+│  │       ProductMutationResolver                    │       │
+│  │          (Write Operations)                      │       │
+│  ├──────────────────────────────────────────────────┤       │
+│  │                                                  │       │
+│  │  Mutations:                                      │       │
+│  │  • createProduct(input): ProductType             │       │
+│  │  • updateProduct(input): ProductType             │       │
+│  │  • deleteProduct(id: ID!): Boolean               │       │
+│  │  • updateProductStock(id, stock): ProductType    │       │
+│  │                                                  │       │
+│  │  Implementation (simplified):                    │       │
+│  │    return $productDTO; // Auto-decorated!        │       │
+│  │                                                  │       │
+│  │  Flow:                                           │       │
+│  │  GraphQL Request → Command → Handler → DTO →     │       │
+│  │  GraphQLite auto-decoration → ProductType        │       │
+│  │                                                  │       │
+│  └──────────────────────────────────────────────────┘       │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
 
 Benefits of Decorator Pattern:
 ├─ 65% less code in resolvers (no manual type construction)
@@ -836,7 +836,6 @@ type ProductType {
   createdAt: String!
   updatedAt: String!
   formattedPrice: String!
-  isInStock: Boolean!
 }
 
 input CreateProductInput {
@@ -953,7 +952,6 @@ mutation {
     name
     formattedPrice
     stock
-    isInStock
     createdAt
   }
 }
@@ -968,7 +966,6 @@ mutation {
       "name": "MacBook Pro 16\"",
       "formattedPrice": "USD 3999.99",
       "stock": 15,
-      "isInStock": true,
       "createdAt": "2025-11-17 12:30:00"
     }
   }
@@ -984,7 +981,6 @@ query {
     name
     formattedPrice
     stock
-    isInStock
   }
 }
 ```
@@ -1001,7 +997,6 @@ query {
     currency
     stock
     formattedPrice
-    isInStock
     createdAt
     updatedAt
   }
@@ -1038,7 +1033,6 @@ mutation {
     id
     name
     stock
-    isInStock
   }
 }
 ```
@@ -1060,48 +1054,6 @@ mutation {
 This project uses the **GraphQLite Decorator Pattern** for GraphQL types, providing a clean and maintainable approach to type definitions.
 
 #### Pattern Comparison
-
-##### ❌ Constructor Pattern (Old Approach)
-```php
-#[Type(name: "Product")]
-class ProductType
-{
-    public function __construct(
-        private string $id,
-        private string $name,
-        private string $description,
-        private float $price,
-        private string $currency,
-        private int $stock,
-        private bool $isActive,
-        private string $createdAt,
-        private string $updatedAt,
-    ) {}
-    
-    #[Field] public function id(): string { return $this->id; }
-    #[Field] public function name(): string { return $this->name; }
-    // ... 7 more getters
-}
-
-// In resolver:
-return new ProductType(
-    id: $dto->id,
-    name: $dto->name,
-    description: $dto->description,
-    price: $dto->price,
-    currency: $dto->currency,
-    stock: $dto->stock,
-    isActive: $dto->isActive,
-    createdAt: $dto->createdAt->format('Y-m-d H:i:s'),
-    updatedAt: $dto->updatedAt->format('Y-m-d H:i:s'),
-);
-```
-
-**Problems:**
-- 9 constructor parameters to maintain
-- Every resolver must manually construct the type
-- Adding a field requires updating constructor + resolver + getters
-- ~120 lines of boilerplate code across resolvers
 
 ##### ✅ Decorator Pattern (Current Approach)
 ```php
@@ -1162,12 +1114,6 @@ class ProductType
     public function formattedPrice(ProductDTO $product): string
     {
         return "{$product->currency} " . number_format($product->price, 2);
-    }
-    
-    #[Field]
-    public function isInStock(ProductDTO $product): bool
-    {
-        return $product->stock > 0;
     }
 }
 ```
@@ -1369,37 +1315,37 @@ This project uses **Laravel Tactician** as the command bus implementation for CQ
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    Tactician Command Bus                     │
-│                   (CQRS Implementation)                      │
+│                    Tactician Command Bus                    │
+│                   (CQRS Implementation)                     │
 ├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  Resolver/Controller                                         │
-│       │                                                      │
+│                                                             │
+│  Resolver/Controller                                        │
+│       │                                                     │
 │       │ Create Command/Query                                │
-│       ▼                                                      │
-│  ┌──────────────────────────────────────────────────┐      │
+│       ▼                                                     │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │        CommandBusInterface::dispatch()            │      │
 │  │                                                   │      │
-│  │  $this->commandBus->dispatch($command);          │      │
-│  └────────────────────┬─────────────────────────────┘      │
-│                       │                                      │
-│                       │ Route to handler                     │
-│                       ▼                                      │
-│  ┌──────────────────────────────────────────────────┐      │
+│  │  $this->commandBus->dispatch($command);           │      │
+│  └────────────────────┬──────────────────────────────┘      │
+│                       │                                     │
+│                       │ Route to handler                    │
+│                       ▼                                     │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │           Handler Locator                         │      │
-│  │  (Maps Command/Query → Handler)                  │      │
-│  └────────────────────┬─────────────────────────────┘      │
-│                       │                                      │
-│                       │ Resolve handler                      │
-│                       ▼                                      │
-│  ┌──────────────────────────────────────────────────┐      │
+│  │  (Maps Command/Query → Handler)                   │      │
+│  └────────────────────┬──────────────────────────────┘      │
+│                       │                                     │
+│                       │ Resolve handler                     │
+│                       ▼                                     │
+│  ┌───────────────────────────────────────────────────┐      │
 │  │         CommandHandler/QueryHandler               │      │
 │  │  • Uses Repository                                │      │
 │  │  • Applies business logic                         │      │
 │  │  • Returns DTO                                    │      │
-│  └──────────────────────────────────────────────────┘      │
-│                                                              │
-└──────────────────────────────────────────────────────────────┘
+│  └───────────────────────────────────────────────────┘      │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 #### Implementation Example
