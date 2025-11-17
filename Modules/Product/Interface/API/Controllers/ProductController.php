@@ -4,18 +4,13 @@ namespace Modules\Product\Interface\API\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
+use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Product\Application\Commands\CreateProductCommand;
 use Modules\Product\Application\Commands\DeleteProductCommand;
 use Modules\Product\Application\Commands\UpdateProductCommand;
 use Modules\Product\Application\Commands\UpdateStockCommand;
-use Modules\Product\Application\CommandHandlers\CreateProductHandler;
-use Modules\Product\Application\CommandHandlers\DeleteProductHandler;
-use Modules\Product\Application\CommandHandlers\UpdateProductHandler;
-use Modules\Product\Application\CommandHandlers\UpdateStockHandler;
 use Modules\Product\Application\Queries\GetAllProductsQuery;
 use Modules\Product\Application\Queries\GetProductByIdQuery;
-use Modules\Product\Application\QueryHandlers\GetAllProductsHandler;
-use Modules\Product\Application\QueryHandlers\GetProductByIdHandler;
 use Modules\Product\Interface\API\Requests\CreateProductRequest;
 use Modules\Product\Interface\API\Requests\UpdateProductRequest;
 use Modules\Product\Interface\API\Requests\UpdateStockRequest;
@@ -24,12 +19,7 @@ use Modules\Product\Interface\API\Resources\ProductResource;
 class ProductController extends Controller
 {
     public function __construct(
-        private GetProductByIdHandler $getProductByIdHandler,
-        private GetAllProductsHandler $getAllProductsHandler,
-        private CreateProductHandler $createProductHandler,
-        private UpdateProductHandler $updateProductHandler,
-        private DeleteProductHandler $deleteProductHandler,
-        private UpdateStockHandler $updateStockHandler
+        private CommandBusInterface $commandBus
     ) {
     }
 
@@ -42,7 +32,7 @@ class ProductController extends Controller
         $perPage = request()->input('per_page', 15);
 
         $query = new GetAllProductsQuery((int)$page, (int)$perPage);
-        $productsDTO = $this->getAllProductsHandler->handle($query);
+        $productsDTO = $this->commandBus->dispatch($query);
 
         return response()->json([
             'data' => ProductResource::collection($productsDTO),
@@ -59,7 +49,7 @@ class ProductController extends Controller
     public function show(string $id): JsonResponse
     {
         $query = new GetProductByIdQuery($id);
-        $productDTO = $this->getProductByIdHandler->handle($query);
+        $productDTO = $this->commandBus->dispatch($query);
 
         if (!$productDTO) {
             return response()->json([
@@ -87,7 +77,7 @@ class ProductController extends Controller
             stock: $validated['stock'] ?? 0
         );
 
-        $productDTO = $this->createProductHandler->handle($command);
+        $productDTO = $this->commandBus->dispatch($command);
 
         return response()->json([
             'data' => new ProductResource($productDTO),
@@ -110,7 +100,7 @@ class ProductController extends Controller
             currency: $validated['currency'] ?? 'USD'
         );
 
-        $productDTO = $this->updateProductHandler->handle($command);
+        $productDTO = $this->commandBus->dispatch($command);
 
         return response()->json([
             'data' => new ProductResource($productDTO),
@@ -124,7 +114,7 @@ class ProductController extends Controller
     public function destroy(string $id): JsonResponse
     {
         $command = new DeleteProductCommand($id);
-        $this->deleteProductHandler->handle($command);
+        $this->commandBus->dispatch($command);
 
         return response()->json([
             'message' => 'Product deleted successfully',
@@ -139,7 +129,7 @@ class ProductController extends Controller
         $validated = $request->validated();
 
         $command = new UpdateStockCommand($id, $validated['stock']);
-        $productDTO = $this->updateStockHandler->handle($command);
+        $productDTO = $this->commandBus->dispatch($command);
 
         return response()->json([
             'data' => new ProductResource($productDTO),

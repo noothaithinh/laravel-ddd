@@ -228,11 +228,11 @@ Modules/Product/
 │   │   │   ├── CreateProductInput.php
 │   │   │   └── UpdateProductInput.php
 │   │   └── 📁 Resolvers/
-│   │       ├── ProductQueryResolver.php     # 🔍 GraphQL Queries
-│   │       └── ProductMutationResolver.php  # ✏️ GraphQL Mutations
+│   │       ├── ProductQueryResolver.php     # 🔍 GraphQL Queries (uses CommandBus)
+│   │       └── ProductMutationResolver.php  # ✏️ GraphQL Mutations (uses CommandBus)
 │   └── 📁 API/                         # REST API
 │       ├── 📁 Controllers/
-│       │   └── ProductController.php        # 🎮 REST Controller
+│       │   └── ProductController.php        # 🎮 REST Controller (uses CommandBus)
 │       ├── 📁 Requests/
 │       │   ├── CreateProductRequest.php     # Validation
 │       │   ├── UpdateProductRequest.php
@@ -339,17 +339,34 @@ Modules/Product/
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### 2. Application Layer (CQRS)
+### 2. Application Layer (CQRS with Tactician)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    Application Layer                         │
-│              (Use Cases - CQRS Pattern)                      │
+│         (Use Cases - CQRS with Tactician Pattern)            │
 ├─────────────────────────────────────────────────────────────┤
 │                                                              │
+│  ┌──────────────────────────────────────────────────┐      │
+│  │       CommandBus (Laravel Tactician)              │      │
+│  │   Single dependency for all resolvers/controllers │      │
+│  ├──────────────────────────────────────────────────┤      │
+│  │                                                   │      │
+│  │  • commandBus->dispatch($command)                 │      │
+│  │  • commandBus->dispatch($query)                   │      │
+│  │  • Routes commands/queries to handlers            │      │
+│  │  • Middleware support (logging, validation, etc)  │      │
+│  │                                                   │      │
+│  └─────────────────────┬────────────────────────────┘      │
+│                        │                                     │
+│                        │ Routes to appropriate handler      │
+│                        │                                     │
+│  ┌─────────────────────┴──────────┬──────────────────┐     │
+│  │                                │                   │     │
+│  ▼                                ▼                   │     │
 │  ┌─────────────────────┐      ┌──────────────────────┐     │
 │  │   Commands (Write)  │      │   Queries (Read)     │     │
-│  ├─────────────────────┐      ├──────────────────────┤     │
+│  ├─────────────────────┤      ├──────────────────────┤     │
 │  │                     │      │                      │     │
 │  │ CreateProduct       │      │ GetProductById       │     │
 │  │ UpdateProduct       │      │ GetAllProducts       │     │
@@ -512,17 +529,20 @@ CQRS Benefits:
 │  │           (Read Operations)                       │      │
 │  ├──────────────────────────────────────────────────┤      │
 │  │                                                   │      │
+│  │  Uses: CommandBusInterface (Tactician)           │      │
+│  │                                                   │      │
 │  │  Queries:                                        │      │
 │  │  • product(id: ID!): ProductType                 │      │
 │  │  • products(page: Int, perPage: Int):            │      │
 │  │      [ProductType!]!                             │      │
 │  │                                                   │      │
-│  │  Implementation (simplified):                    │      │
-│  │    return $productDTO; // Auto-decorated!        │      │
+│  │  Implementation:                                 │      │
+│  │    $dto = $this->commandBus->dispatch($query);   │      │
+│  │    return $dto; // Auto-decorated to ProductType!│      │
 │  │                                                   │      │
 │  │  Flow:                                           │      │
-│  │  GraphQL Request → Query → Handler → DTO →      │      │
-│  │  GraphQLite auto-decoration → ProductType        │      │
+│  │  GraphQL Request → Query → CommandBus →          │      │
+│  │  Handler → DTO → ProductType                     │      │
 │  │                                                   │      │
 │  └──────────────────────────────────────────────────┘      │
 │                                                              │
@@ -531,18 +551,21 @@ CQRS Benefits:
 │  │          (Write Operations)                      │      │
 │  ├──────────────────────────────────────────────────┤      │
 │  │                                                  │      │
+│  │  Uses: CommandBusInterface (Tactician)           │      │
+│  │                                                  │      │
 │  │  Mutations:                                      │      │
 │  │  • createProduct(input): ProductType             │      │
 │  │  • updateProduct(input): ProductType             │      │
 │  │  • deleteProduct(id: ID!): Boolean               │      │
 │  │  • updateProductStock(id, stock): ProductType    │      │
 │  │                                                  │      │
-│  │  Implementation (simplified):                    │      │
-│  │    return $productDTO; // Auto-decorated!        │      │
+│  │  Implementation:                                 │      │
+│  │    $dto = $this->commandBus->dispatch($command); │      │
+│  │    return $dto; // Auto-decorated to ProductType!│      │
 │  │                                                  │      │
 │  │  Flow:                                           │      │
-│  │  GraphQL Request → Command → Handler → DTO →     │      │
-│  │  GraphQLite auto-decoration → ProductType        │      │
+│  │  GraphQL Request → Command → CommandBus →         │      │
+│  │  Handler → DTO → ProductType                     │      │
 │  │                                                  │      │
 │  └──────────────────────────────────────────────────┘      │
 │                                                            │
@@ -565,17 +588,26 @@ Benefits of Decorator Pattern:
 ```
 ┌──────────┐
 │  Client  │
-│ (GraphQL)│
+│ (GraphQL │
+│  or API) │
 └────┬─────┘
      │
-     │ mutation createProduct(input: {...})
+     │ mutation createProduct(input: {...}) OR POST /api/v1/products
      ▼
 ┌────────────────────────────┐
 │ ProductMutationResolver    │
+│ OR ProductController       │
 │ • createProduct(input)     │
 └────────┬───────────────────┘
          │
          │ Create CreateProductCommand
+         ▼
+┌────────────────────────────┐
+│ CommandBus (Tactician)     │
+│ • commandBus->dispatch()   │
+└────────┬───────────────────┘
+         │
+         │ Route to CreateProductHandler
          ▼
 ┌────────────────────────────┐
 │  CreateProductHandler      │
@@ -646,17 +678,26 @@ Benefits of Decorator Pattern:
 ```
 ┌──────────┐
 │  Client  │
-│ (GraphQL)│
+│ (GraphQL │
+│  or API) │
 └────┬─────┘
      │
-     │ query product(id: "...")
+     │ query product(id: "...") OR GET /api/v1/products/{id}
      ▼
 ┌────────────────────────────┐
 │  ProductQueryResolver      │
+│  OR ProductController      │
 │  • getProduct(id)          │
 └────────┬───────────────────┘
          │
          │ Create GetProductByIdQuery
+         ▼
+┌────────────────────────────┐
+│ CommandBus (Tactician)     │
+│ • commandBus->dispatch()   │
+└────────┬───────────────────┘
+         │
+         │ Route to GetProductByIdHandler
          ▼
 ┌────────────────────────────┐
 │  GetProductByIdHandler     │

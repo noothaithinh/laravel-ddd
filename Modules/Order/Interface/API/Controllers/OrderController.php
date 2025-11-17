@@ -4,14 +4,11 @@ namespace Modules\Order\Interface\API\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
+use Joselfonseca\LaravelTactician\CommandBusInterface;
 use Modules\Order\Application\Commands\CreateOrderCommand;
 use Modules\Order\Application\Commands\UpdateOrderStatusCommand;
-use Modules\Order\Application\CommandHandlers\CreateOrderHandler;
-use Modules\Order\Application\CommandHandlers\UpdateOrderStatusHandler;
 use Modules\Order\Application\Queries\GetOrderByIdQuery;
 use Modules\Order\Application\Queries\GetOrdersByCustomerQuery;
-use Modules\Order\Application\QueryHandlers\GetOrderByIdHandler;
-use Modules\Order\Application\QueryHandlers\GetOrdersByCustomerHandler;
 use Modules\Order\Interface\API\Requests\CreateOrderRequest;
 use Modules\Order\Interface\API\Requests\UpdateOrderStatusRequest;
 use Modules\Order\Interface\API\Resources\OrderResource;
@@ -19,10 +16,7 @@ use Modules\Order\Interface\API\Resources\OrderResource;
 class OrderController extends Controller
 {
     public function __construct(
-        private GetOrderByIdHandler $getOrderByIdHandler,
-        private GetOrdersByCustomerHandler $getOrdersByCustomerHandler,
-        private CreateOrderHandler $createOrderHandler,
-        private UpdateOrderStatusHandler $updateOrderStatusHandler
+        private CommandBusInterface $commandBus
     ) {}
 
     /**
@@ -31,7 +25,7 @@ class OrderController extends Controller
     public function index(string $customerId): JsonResponse
     {
         $query = new GetOrdersByCustomerQuery($customerId);
-        $orders = $this->getOrdersByCustomerHandler->handle($query);
+        $orders = $this->commandBus->dispatch($query);
 
         return response()->json([
             'data' => OrderResource::collection(collect($orders)),
@@ -47,7 +41,7 @@ class OrderController extends Controller
     public function show(string $id): JsonResponse
     {
         $query = new GetOrderByIdQuery($id);
-        $order = $this->getOrderByIdHandler->handle($query);
+        $order = $this->commandBus->dispatch($query);
 
         if (!$order) {
             return response()->json([
@@ -77,7 +71,7 @@ class OrderController extends Controller
             country: $validated['shipping_address']['country']
         );
 
-        $order = $this->createOrderHandler->handle($command);
+        $order = $this->commandBus->dispatch($command);
 
         return response()->json([
             'data' => new OrderResource($order),
@@ -98,7 +92,7 @@ class OrderController extends Controller
         );
 
         try {
-            $order = $this->updateOrderStatusHandler->handle($command);
+            $order = $this->commandBus->dispatch($command);
 
             return response()->json([
                 'data' => new OrderResource($order),
@@ -119,7 +113,7 @@ class OrderController extends Controller
         $command = new UpdateOrderStatusCommand($id, 'confirm');
 
         try {
-            $order = $this->updateOrderStatusHandler->handle($command);
+            $order = $this->commandBus->dispatch($command);
 
             return response()->json([
                 'data' => new OrderResource($order),
@@ -140,7 +134,7 @@ class OrderController extends Controller
         $command = new UpdateOrderStatusCommand($id, 'cancel');
 
         try {
-            $order = $this->updateOrderStatusHandler->handle($command);
+            $order = $this->commandBus->dispatch($command);
 
             return response()->json([
                 'data' => new OrderResource($order),
@@ -161,7 +155,7 @@ class OrderController extends Controller
         $command = new UpdateOrderStatusCommand($id, 'ship');
 
         try {
-            $order = $this->updateOrderStatusHandler->handle($command);
+            $order = $this->commandBus->dispatch($command);
 
             return response()->json([
                 'data' => new OrderResource($order),
